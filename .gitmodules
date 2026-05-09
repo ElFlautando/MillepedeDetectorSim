@@ -1,0 +1,6 @@
+[submodule "cmake-conan"]
+	path = cmake-conan
+	url = https://github.com/conan-io/cmake-conan.git
+[submodule "millipede"]
+	path = millipede
+	url = https://github.com/YanzhaoW/Millepede-II.git
