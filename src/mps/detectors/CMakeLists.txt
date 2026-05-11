@@ -1,0 +1,20 @@
+target_sources(
+    mps
+    PRIVATE
+        Detector.cpp
+        ExponentialDetector.cpp
+        GeneralizedDetector.cpp
+        QuadraticDetector.cpp
+        SimpleDetector.cpp
+        SinusoidalDetector.cpp
+    PUBLIC
+        FILE_SET publicHeaders
+            FILES
+                Detector.hpp
+                DetectorConcept.hpp
+                ExponentialDetector.hpp
+                GeneralizedDetector.hpp
+                QuadraticDetector.hpp
+                SimpleDetector.hpp
+                SinusoidalDetector.hpp
+)

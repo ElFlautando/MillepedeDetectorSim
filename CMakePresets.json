@@ -1,45 +1,73 @@
 {
-    "version": 6,
-    "cmakeMinimumRequired": {
-        "major": 3,
-        "minor": 28,
-        "patch": 0
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "default",
+      "displayName": "Default config",
+      "description": "Default build",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_GENERATOR": "Ninja",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "cmake-conan/conan_provider.cmake",
+        "CONAN_INSTALL_ARGS": "--build=missing;-scompiler.cppstd=gnu23"
+      }
     },
-    "configurePresets": [
+    {
+      "name": "library",
+      "displayName": "Library config",
+      "description": "Library build",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_GENERATOR": "Ninja",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "LIB_MODE": "ON",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "default",
+      "configurePreset": "default"
+    },
+    {
+      "name": "library",
+      "configurePreset": "library"
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "default",
+      "steps": [
         {
-            "name": "default",
-            "displayName": "Default config",
-            "description": "Default build",
-            "binaryDir": "${sourceDir}/build",
-            "cacheVariables": {
-                "CMAKE_GENERATOR": "Ninja",
-                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-                "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "cmake-conan/conan_provider.cmake",
-                "CONAN_INSTALL_ARGS": "--build=missing;-scompiler.cppstd=gnu23"
-            }
-        }
-        
-    ],
-    "buildPresets": [
+          "type": "configure",
+          "name": "default"
+        },
         {
-            "name": "default",
-            "configurePreset": "default"
+          "type": "build",
+          "name": "default"
         }
-    ],
-    "workflowPresets": [
+      ]
+    },
+    {
+      "name": "library",
+      "steps": [
         {
-            "name": "default",
-            "steps": [
-                {
-                    "type": "configure",
-                    "name": "default"
-                },
-                {
-                    "type": "build",
-                    "name": "default"
-                }
-            ]
+          "type": "configure",
+          "name": "library"
+        },
+        {
+          "type": "build",
+          "name": "library"
         }
-    ]
+      ]
+    }
+  ]
 }

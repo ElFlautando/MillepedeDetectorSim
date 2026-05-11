@@ -1,6 +1,5 @@
-from conan import ConanFile;
+from conan import ConanFile
 from conan.tools.cmake import CMakeToolchain
-
 
 BOOST_LIBS = (
     "atomic",
@@ -56,19 +55,16 @@ BOOST_OPTIONS = {
 BOOST_OPTIONS.update({"shared": False})
 
 
-
 class ExampleRecipe(ConanFile):
     settings = "os", "compiler", "build_type", "arch"
-    generators = "CMakeDeps" 
-
+    generators = "CMakeDeps"
 
     def requirements(self):
         self.requires("glaze/6.0.1")
         self.requires("cli11/2.6.0")
         self.requires("magic_enum/0.9.7")
-        self.requires("boost/1.90.0", options=BOOST_OPTIONS)
-        self.requires("fmt/12.1.0")
-
+        # self.requires("boost/1.90.0", options=BOOST_OPTIONS)
+        self.requires("fmt/12.1.0", options={"header_only": True})
 
     def generate(self):
         tc = CMakeToolchain(self)

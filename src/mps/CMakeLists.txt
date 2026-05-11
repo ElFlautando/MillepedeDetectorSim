@@ -1,0 +1,8 @@
+add_subdirectory(data)
+add_subdirectory(utils)
+add_subdirectory(data_generation)
+add_subdirectory(json)
+add_subdirectory(millepede)
+add_subdirectory(detectors)
+add_subdirectory(detector_utils)
+add_subdirectory(fitter)

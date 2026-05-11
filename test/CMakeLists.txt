@@ -1,0 +1,2 @@
+add_executable(integration_test_library test_library.cpp)
+target_link_libraries(integration_test_library PRIVATE mps)
