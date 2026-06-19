@@ -1,5 +1,6 @@
 #include "GeneralizedDetector.hpp"
 #include "mps/utils/CommonAlias.hpp"
+#include "mps/utils/RandomGenerator.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -39,8 +40,8 @@ namespace mps
         -> PerParamModulePair
     {
 
-      // TODO : remove magic number
-      constexpr auto MIN_STDDEV_T = 0.001;
+        // TODO : remove magic number
+        constexpr auto MIN_STDDEV_T = 0.001;
 
         const auto& params_vec = params_stddev_pair.first;
         const auto& stddev_vec = params_stddev_pair.second;
