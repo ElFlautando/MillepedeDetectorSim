@@ -1,6 +1,5 @@
 #include "mps/detectors/SinusoidalDetector.hpp"
 #include "mps/utils/CommonAlias.hpp"
-
 #include "mps/utils/RandomGenerator.hpp"
 #include <cmath>
 #include <cstddef>
@@ -11,9 +10,9 @@ namespace mps
     {
         // TODO: Think again if this makes really sense?? Is presigma really uncertainty of param?
         auto a_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[0][module_idx], get_stddev_vec_ref()[0][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(0)[module_idx], get_stddev_vec_ref(0)[module_idx]);
         auto b_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[1][module_idx], get_stddev_vec_ref()[1][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(1)[module_idx], get_stddev_vec_ref(1)[module_idx]);
 
         return a_val * std::sin(b_val * y_real);
     }

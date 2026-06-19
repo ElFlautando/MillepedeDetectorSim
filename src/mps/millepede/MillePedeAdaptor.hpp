@@ -39,6 +39,22 @@ namespace mps
     class MillePedeAdaptor
     {
       public:
+        struct FitInput
+        {
+            std::vector<double> x_values;
+            std::vector<double> y_values;
+            std::vector<double> x_errs;
+            std::vector<double> y_errs;
+
+            void clear()
+            {
+                x_values.clear();
+                y_values.clear();
+                x_errs.clear();
+                y_errs.clear();
+            }
+        };
+
 #ifdef HAS_CLI
         void write_mille(std::string_view root_file_path,
                          std::string_view mille_bin_path,
@@ -51,14 +67,49 @@ namespace mps
                               const MilleConfig& config,
                               const MilleFiles::MilleFiles& mille_files,
                               const PerParamModulePair& init_param_presigma_pairs) const;
-        void set_working_dir(const auto& working_dir) { working_dir_ = working_dir; }
+        void set_working_dir(const auto& working_dir)
+        {
+            working_dir_ = working_dir;
+        }
         [[nodiscard]] auto decode_pede_results(const std::vector<PedeResultEntry>& result_entries,
                                                const DetectorConcept auto& detector) const -> PerParamModulePair;
 #endif
 
         static auto get_init_local_param(const DetectorConcept auto& detector,
+                                         auto& fit_data,
                                          const auto& event,
-                                         const PerParamModuleValue& param_init_vals) -> std::optional<Fitter::Result>;
+                                         const PerParamModuleValue& param_init_vals) -> std::optional<Fitter::Result>
+        {
+            const auto num_meas = event.x.size();
+
+            // TODO : dont need to recalculate this every time
+            fit_data.clear();
+            fit_data.x_errs.resize(num_meas);
+            fit_data.y_errs.resize(num_meas);
+            std::ranges::fill(fit_data.x_errs, detector.get_module_width());
+            std::ranges::fill(fit_data.x_errs, SIGMA);
+
+            std::ranges::copy(event.x, std::back_inserter(fit_data.x_values));
+            fit_data.y_values.reserve(num_meas);
+
+            for (const auto& [meas_idx, y_meas] : std::views::zip(std::views::iota(0), event.y))
+            {
+                const auto module_idx = event.module_id[meas_idx];
+                fit_data.y_values.push_back(
+                    detector.get_local_fit_y(y_meas, DataUtils::get_module_params(param_init_vals, module_idx)));
+            }
+
+            auto fitter = Fitter{};
+            return fitter.fit(fit_data.x_values, fit_data.x_errs, fit_data.y_values, fit_data.y_errs);
+        }
+
+        static auto get_init_local_param(const DetectorConcept auto& detector,
+                                         const auto& event,
+                                         const PerParamModuleValue& param_init_vals) -> std::optional<Fitter::Result>
+        {
+            auto fit_values = FitInput{};
+            return get_init_local_param(detector, fit_values, event, param_init_vals);
+        }
 
       private:
 #ifdef HAS_CLI
@@ -70,35 +121,6 @@ namespace mps
                                const std::vector<double>& y_vals,
                                const std::vector<double>& y_errs) -> std::optional<Fitter::Result>;
     };
-
-    auto MillePedeAdaptor::get_init_local_param(const DetectorConcept auto& detector,
-                                                const auto& event,
-                                                const PerParamModuleValue& param_init_vals)
-        -> std::optional<Fitter::Result>
-    {
-
-        const auto num_meas = event.x.size();
-
-        // TODO : dont need to recalculate this evey time
-        auto x_err = std::vector<double>(num_meas);
-        auto y_err = std::vector<double>(num_meas);
-        std::ranges::fill(x_err, detector.get_module_width());
-        std::ranges::fill(y_err, SIGMA);
-
-        auto y_vals = std::vector<double>{};
-        y_vals.reserve(num_meas);
-
-        for (const auto& [meas_idx, y_meas] : std::views::zip(std::views::iota(0), event.y))
-        {
-            const auto module_idx = event.module_id[meas_idx];
-            y_vals.push_back(
-                detector.get_local_fit_y(y_meas, DataUtils::get_module_params(param_init_vals, module_idx)));
-        }
-
-        auto fitter = Fitter{};
-        return fitter.fit(event.x, x_err, y_vals, y_err);
-    }
-
 
 #ifdef HAS_CLI
     void MillePedeAdaptor::write_mille(std::string_view root_file_path,
@@ -163,8 +185,8 @@ namespace mps
             {
                 const auto y_0 = m_0 * x_meas + loc_fit_res.offset;
 
-                const auto sigma = std::sqrt(variance + loc_fit_res.slope_err * x_meas * x_meas + loc_fit_res.offset_err +
-                                             +2 * x_meas * loc_fit_res.cov_var);
+                const auto sigma = std::sqrt(variance + loc_fit_res.slope_err * x_meas * x_meas +
+                                             loc_fit_res.offset_err + +2 * x_meas * loc_fit_res.cov_var);
 
                 auto datapoint = mps::MilleDataPoint{};
                 auto loc_derivs_inner = { static_cast<float>(x_meas), 1.0F };

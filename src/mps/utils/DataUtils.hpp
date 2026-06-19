@@ -9,9 +9,9 @@ namespace DataUtils
     {
         ModuleValues result;
         result.reserve(params.size());
-        for (const auto& param_family : params)
+        for (const auto& [par_name, param_family] : params)
         {
-            result.push_back(param_family[module]);
+            result.push_back(param_family.at(module));
         }
         return result;
     }

@@ -1,15 +1,19 @@
 #pragma once
 
-#include "mps/detector_utils/DetectorTypes.hpp"
 #include "mps/json/ConfigStructure.hpp"
 #include "mps/json/RuntimeStructs.hpp"
 #include "mps/utils/CommonAlias.hpp"
 
+#include <cassert>
 #include <cstddef>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#ifdef HAS_CLI
+#include "mps/detector_utils/DetectorTypes.hpp"
+#include <span>
+#endif
 
 constexpr auto DEFAULT_NUM_MODULES = 10;
 constexpr auto DEFAULT_NUM_PARAMS = 0;
@@ -32,29 +36,91 @@ namespace mps
         explicit Detector(const DetectorSpec& spec, size_t num_params);
         Detector(const DetectorSpec& spec, const ParamData& state, size_t num_params);
 
-        auto init(const std::vector<NamedVariable<MinMaxPair>>& param_ranges,
-                  const std::vector<NamedVariable<double>>& stddevs) -> void;
+        auto init(const std::map<std::string, MinMaxPair>& param_ranges, const std::map<std::string, double>& stddevs)
+            -> void;
 
-        [[nodiscard]] auto get_num_modules() const -> size_t { return num_modules_; }
-        [[nodiscard]] auto get_num_params() const -> size_t { return num_params_; }
-        [[nodiscard]] auto get_module_spacing() const -> double { return module_spacing_; }
-        [[nodiscard]] auto get_module_width() const -> double { return module_width_; }
+        [[nodiscard]] auto get_num_modules() const -> size_t
+        {
+            return num_modules_;
+        }
+        [[nodiscard]] auto get_num_params() const -> size_t
+        {
+            return num_params_;
+        }
+        [[nodiscard]] auto get_module_spacing() const -> double
+        {
+            return module_spacing_;
+        }
+        [[nodiscard]] auto get_module_width() const -> double
+        {
+            return module_width_;
+        }
         [[nodiscard]] auto get_module_position(size_t module_idx) const -> double;
         [[nodiscard]] auto x_response(size_t module_idx) const -> double;
         [[nodiscard]] auto get_detector_state() const -> ParamData;
-        [[nodiscard]] auto get_param_stddev_pair() const { return PerParamModulePair{ params_vec_, stddev_vec_ }; }
-        [[nodiscard]] auto get_params_vec_ref() const -> const PerParamModuleValue& { return params_vec_; };
-        [[nodiscard]] auto get_stddev_vec_ref() const -> const PerParamModuleValue& { return stddev_vec_; };
-        [[nodiscard]] auto get_metadata() const -> const Metadata& { return metadata_; };
-        [[nodiscard]] auto get_name() const -> std::string_view { return metadata_.name; };
-        [[nodiscard]] auto get_param_names() const -> const std::vector<std::string>& { return metadata_.param_names; };
+        [[nodiscard]] auto get_param_stddev_pair() const
+        {
+            return PerParamModulePair{ params_vec_, stddev_vec_ };
+        }
+        [[nodiscard]] auto get_params_vec_ref() const -> const PerParamModuleValue&
+        {
+            return params_vec_;
+        };
 
-        auto set_name(const auto& name) { metadata_.name = name; }
-        auto set_param_names(const auto& names) { metadata_.param_names = names; }
-        auto set_metadata(const Metadata& metadata) { metadata_ = metadata; }
-        auto set_num_modules(auto num_modules) -> void { num_modules_ = static_cast<size_t>(num_modules); };
-        auto set_module_width(auto module_width) -> void { module_width_ = module_width; }
-        auto set_module_spacing(auto module_spacing) -> void { module_spacing_ = module_spacing; }
+        [[nodiscard]] auto get_params_vec_ref(std::size_t idx) const -> const std::vector<double>&
+        {
+            assert(idx < metadata_.param_names.size());
+            return params_vec_.at(metadata_.param_names[idx]);
+        };
+
+        [[nodiscard]] auto get_stddev_vec_ref() const -> const PerParamModuleValue&
+        {
+            return stddev_vec_;
+        };
+
+        [[nodiscard]] auto get_stddev_vec_ref(std::size_t idx) const -> const std::vector<double>&
+        {
+            assert(idx < metadata_.param_names.size());
+            return stddev_vec_.at(metadata_.param_names[idx]);
+        };
+
+        [[nodiscard]] auto get_metadata() const -> const Metadata&
+        {
+            return metadata_;
+        };
+        [[nodiscard]] auto get_name() const -> std::string_view
+        {
+            return metadata_.name;
+        };
+        [[nodiscard]] auto get_param_names() const -> const std::vector<std::string>&
+        {
+            return metadata_.param_names;
+        };
+
+        auto set_name(const auto& name)
+        {
+            metadata_.name = name;
+        }
+        auto set_param_names(const auto& names)
+        {
+            metadata_.param_names = names;
+        }
+        auto set_metadata(const Metadata& metadata)
+        {
+            metadata_ = metadata;
+        }
+        auto set_num_modules(auto num_modules) -> void
+        {
+            num_modules_ = static_cast<size_t>(num_modules);
+        };
+        auto set_module_width(auto module_width) -> void
+        {
+            module_width_ = module_width;
+        }
+        auto set_module_spacing(auto module_spacing) -> void
+        {
+            module_spacing_ = module_spacing;
+        }
 
       private:
         size_t num_modules_{ DEFAULT_NUM_MODULES };

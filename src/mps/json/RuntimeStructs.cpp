@@ -1,11 +1,15 @@
 #include "mps/json/RuntimeStructs.hpp"
 #include "mps/utils/CommonAlias.hpp"
-#include <algorithm>
-#include <iterator>
-#include <ranges>
+#include <format>
 #include <span>
 #include <string>
 #include <vector>
+
+#ifdef HAS_CLI
+#include <algorithm>
+#include <iterator>
+#include <ranges>
+#endif
 
 namespace mps
 {
@@ -15,11 +19,10 @@ namespace mps
     {
         auto param_data = ParamData{};
 
-        for (const auto& [param_name, param_val, stddev_val] :
-             std::ranges::views::zip(param_names, param_values, stddev_values))
+        for (const auto& param_name : param_names)
         {
-            param_data.emplace_back(param_name, param_val);
-            param_data.emplace_back(std::string{ param_name } + "_err", stddev_val);
+            param_data.emplace_back(param_name, param_values.at(param_name));
+            param_data.emplace_back(std::format("{}_err", param_name), stddev_values.at(param_name));
         }
 
         return param_data;

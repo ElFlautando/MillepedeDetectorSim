@@ -1,17 +1,23 @@
 #pragma once
 
-#include <array>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
 
+template <typename T>
+using NamedVariable = std::pair<std::string, T>;
+
 using ModuleValues = std::vector<double>;
-using PerParamModuleValue = std::vector<std::vector<double>>;
+using PerParamModuleValue = std::map<std::string, std::vector<double>>;
 using PerParamModulePair = std::pair<PerParamModuleValue, PerParamModuleValue>;
 
 using GlobalLabeledDerivatives = std::vector<std::pair<int, float>>;
 using LocalDerivatives = std::vector<float>;
 
-using MinMaxPair = std::array<double, 2>;
-template <typename T>
-using NamedVariable = std::pair<std::string, T>;
+// using MinMaxPair = std::array<double, 2>;
+struct MinMaxPair
+{
+    double min = 0.;
+    double max = 0.;
+};

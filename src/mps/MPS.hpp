@@ -2,8 +2,8 @@
 
 #include "mps/data/EventData.hpp"
 #include "mps/data_generation/EventGenerator.hpp"
+#include "mps/data_generation/InitParamGenerator.hpp"
 #include "mps/detector_utils/DetectorTypes.hpp"
-#include "mps/detector_utils/DetectorUtils.hpp"
 #include "mps/detectors/GeneralizedDetector.hpp" // IWYU pragma: keep
 #include "mps/detectors/QuadraticDetector.hpp"   // IWYU pragma: keep
 #include "mps/detectors/SimpleDetector.hpp"      // IWYU pragma: keep
@@ -37,12 +37,13 @@ namespace mps
 
             detector_->set_module_spacing(spec.module_spacing);
             detector_->set_module_width(spec.module_width);
+            detector_->set_param_names(spec.parameter_names);
             detector_->init(spec.parameter_ranges, spec.stddevs);
-            detector_->set_metadata(
-                { .name = detector_config.name, .param_names = mps::DetectorUtils::get_param_names(spec) });
+            detector_->set_metadata({ .name = detector_config.name, .param_names = spec.parameter_names });
+            set_init_pars();
         }
 
-        auto generate_one_entry_data() -> std::span<const mps::MilleEntryPoint>
+        auto generate_one_entry_data(bool use_init_value = true) -> std::span<const mps::MilleEntryPoint>
         {
             const auto& spec = config_->detector.spec;
             const auto detector_width = spec.module_spacing * detector_->get_num_modules();
@@ -53,18 +54,84 @@ namespace mps
                 std::println(stderr, "ERROR: data generation failed");
                 return {};
             }
-            return convert_sim_data_to_mille_point(data_buffer_, entry_buffer_);
+            return use_init_value
+                       ? convert_sim_data_to_mille_point(data_buffer_, local_fits_, entry_buffer_, get_init_pars())
+                       : convert_sim_data_to_mille_point(data_buffer_, local_fits_, entry_buffer_, get_true_pars());
+        }
+
+        auto get_true_pars() const -> const auto&
+        {
+            return detector_->get_params_vec_ref();
+        }
+
+        auto get_true_pars_errors() const -> const auto&
+        {
+            return detector_->get_stddev_vec_ref();
+        }
+
+        auto get_true_pars_t() const -> const auto&
+        {
+            return true_parameters_t_.first;
+        }
+
+        auto get_init_pars_t() const -> const auto&
+        {
+            return init_parameters_t_.first;
+        }
+
+        auto get_init_pars_t_errors() const -> const auto&
+        {
+            return init_parameters_t_.second;
+        }
+
+        auto get_init_pars() const -> const auto&
+        {
+            return init_parameters_.first;
+        }
+
+        auto get_init_pars_errors() const -> const auto&
+        {
+            return init_parameters_.second;
+        }
+
+        auto get_event_data() const -> const mps::Data&
+        {
+            return data_buffer_;
+        }
+
+        auto get_local_fits() const -> const std::vector<double>&
+        {
+            return local_fits_;
+        }
+        auto get_local_fit_values() const -> const mps::MillePedeAdaptor::FitInput&
+        {
+            return local_fit_values_;
+        }
+
+        auto get_inverse_transform(
+            std::tuple<const PerParamModuleValue&, const PerParamModuleValue&> params_stddev_pair) const -> auto
+        {
+            return detector_->get_inverse_transformed_parameters(params_stddev_pair);
         }
 
       private:
         const MPSConfig* config_ = nullptr;
         std::unique_ptr<DetectorClass> detector_ = nullptr;
         mps::Data data_buffer_;
+        std::vector<double> local_fits_;
         std::vector<mps::MilleEntryPoint> entry_buffer_;
+        mps::MillePedeAdaptor::FitInput local_fit_values_;
 
-        auto convert_sim_data_to_mille_point(const mps::Data& evt, std::vector<mps::MilleEntryPoint>& entrypoints)
-            -> std::span<const mps::MilleEntryPoint>
+        PerParamModulePair init_parameters_;
+        PerParamModulePair init_parameters_t_;
+        PerParamModulePair true_parameters_t_;
+
+        auto convert_sim_data_to_mille_point(const mps::Data& evt,
+                                             std::vector<double>& local_fits,
+                                             std::vector<mps::MilleEntryPoint>& entrypoints,
+                                             const PerParamModuleValue& pars) -> std::span<const mps::MilleEntryPoint>
         {
+            local_fits.clear();
             const auto& config = config_->detector.mille_config;
             const auto& detector = *detector_;
             if (evt.x.size() < static_cast<size_t>(config.min_hit_filter))
@@ -72,13 +139,16 @@ namespace mps
                 return {};
             }
 
-            const auto res = MillePedeAdaptor::get_init_local_param(detector, evt, detector.get_params_vec_ref());
+            const auto res = MillePedeAdaptor::get_init_local_param(detector, local_fit_values_, evt, pars);
             if (not res)
             {
                 return {};
             }
             const auto& loc_fit_res = res.value();
-            const auto m_0 = loc_fit_res.slope;
+            local_fits.push_back(loc_fit_res.slope);
+            local_fits.push_back(loc_fit_res.offset);
+
+            const auto m_0 = static_cast<float>(loc_fit_res.slope);
             const auto sigma = std::abs(detector.get_module_width() * m_0);
             const auto n_points = evt.module_id.size();
             auto entry_span = get_view_of(n_points, entrypoints);
@@ -91,9 +161,10 @@ namespace mps
                 const auto full_sigma =
                     std::sqrt(sigma * sigma + loc_fit_res.slope_err * y_0 * loc_fit_res.slope_err * y_0 +
                               loc_fit_res.offset_err * loc_fit_res.offset_err);
-                auto loc_derivs_inner = { static_cast<float>(x_meas), 1.0F };
+                auto loc_derivs_inner = { static_cast<float>(x_meas), 1.0F }; // slope, offset
 
-                detector.get_mille_point(y_meas, y_0, module_idx, loc_derivs_inner, entrypoint, full_sigma);
+                detector.get_mille_point(
+                    y_meas, y_0, module_idx, loc_derivs_inner, entrypoint, get_init_pars(), full_sigma);
             }
             return entry_span;
         }
@@ -106,6 +177,17 @@ namespace mps
                 entrypoints.resize(num);
             }
             return std::span{ entrypoints | std::views::take(num) };
+        }
+
+        void set_init_pars()
+        {
+            const auto& detector_config = config_->detector;
+            auto init_param_pair = mps::InitParamGen::get_initial_parameters(
+                *detector_, detector_config.mille_config.fixed_parameters, detector_config.init_sigma);
+            init_parameters_ = init_param_pair;
+            init_parameters_t_ = detector_->get_transformed_parameters(init_param_pair);
+            true_parameters_t_ =
+                detector_->get_transformed_parameters(std::tie(get_true_pars(), get_true_pars_errors()));
         }
     };
 

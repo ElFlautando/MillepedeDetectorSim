@@ -9,11 +9,11 @@ namespace mps
     auto QuadraticDetector::y_response(size_t module_idx, double y_real) const -> double
     {
         auto a_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[0][module_idx], get_stddev_vec_ref()[0][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(0)[module_idx], get_stddev_vec_ref(0)[module_idx]);
         auto b_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[1][module_idx], get_stddev_vec_ref()[1][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(1)[module_idx], get_stddev_vec_ref(1)[module_idx]);
         auto c_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[2][module_idx], get_stddev_vec_ref()[2][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(2)[module_idx], get_stddev_vec_ref(2)[module_idx]);
 
         return (a_val * a_val * y_real) + (b_val * y_real) + c_val;
     }
@@ -21,11 +21,11 @@ namespace mps
     auto QuadraticDetector::y_response_smeared(size_t module_idx, double y_real) const -> double
     {
         auto a_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[0][module_idx], get_stddev_vec_ref()[0][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(0)[module_idx], get_stddev_vec_ref(0)[module_idx]);
         auto b_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[1][module_idx], get_stddev_vec_ref()[1][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(1)[module_idx], get_stddev_vec_ref(1)[module_idx]);
         auto c_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[2][module_idx], get_stddev_vec_ref()[2][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(2)[module_idx], get_stddev_vec_ref(2)[module_idx]);
 
         return (a_val * a_val * y_real) + (b_val * y_real) + c_val;
     }
@@ -38,8 +38,8 @@ namespace mps
                                             [[maybe_unused]] double sigma) const
     {
         entrypoint.clear();
-        const auto a_0 = get_params_vec_ref()[0][module_idx];
-        const auto b_0 = get_params_vec_ref()[1][module_idx];
+        const auto a_0 = get_params_vec_ref(0)[module_idx];
+        const auto b_0 = get_params_vec_ref(1)[module_idx];
 
         const auto loc_deriv_outer = (a_0 * a_0) + b_0;
 

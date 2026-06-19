@@ -35,7 +35,10 @@ namespace mps
 template <>
 struct std::formatter<mps::MilleEntryPoint>
 {
-    static constexpr auto parse(std::format_parse_context& ctx) { return ctx.begin(); }
+    static constexpr auto parse(std::format_parse_context& ctx)
+    {
+        return ctx.begin();
+    }
 
     static constexpr auto format(const mps::MilleEntryPoint& point, std::format_context& ctn)
     {

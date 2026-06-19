@@ -11,9 +11,9 @@ namespace mps
     auto ExponentialDetector::y_response(size_t module_idx, double y_real) const -> double
     {
         auto a_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[0][module_idx], get_stddev_vec_ref()[0][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(0)[module_idx], get_stddev_vec_ref(0)[module_idx]);
         auto b_val =
-            RandomGenerator::sample_normal(get_params_vec_ref()[1][module_idx], get_stddev_vec_ref()[1][module_idx]);
+            RandomGenerator::sample_normal(get_params_vec_ref(1)[module_idx], get_stddev_vec_ref(1)[module_idx]);
 
         return a_val * std::exp(b_val * y_real);
     }

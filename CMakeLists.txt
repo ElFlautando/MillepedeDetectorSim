@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.27)
 
-project(root_lin_fit LANGUAGES CXX C)
+project(cps LANGUAGES CXX C)
 
 include(GNUInstallDirs)
 
@@ -39,7 +39,7 @@ if(NOT LIB_MODE)
     find_package(CLI11 REQUIRED)
 
     set(Boost_NO_BOOST_CMAKE ON)
-    find_package(Boost REQUIRED)
+    find_package(Boost REQUIRED MODULE)
     find_package(fmt REQUIRED)
 
     # install(TARGETS mille EXPORT mps)

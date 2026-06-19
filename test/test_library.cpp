@@ -1,5 +1,4 @@
 #include "mps/MPS.hpp"
-#include <print>
 
 auto main() -> int
 {
@@ -8,10 +7,21 @@ auto main() -> int
     auto mps = mps::MPS<mps::DetectorType::generalized>{ config };
     mps.init();
 
+    const auto& true_pars_t = mps.get_true_pars_t();
+
+    if (true_pars_t.empty())
+    {
+        std::println(stderr, "transformed parameters empty!");
+        return EXIT_FAILURE;
+    }
+    for (const auto& [key, val] : true_pars_t)
+    {
+        std::println("key: {}, value: {}", key, val);
+    }
+
     for (auto _ : std::views::iota(0, 100))
     {
         auto entry_span = mps.generate_one_entry_data();
-        std::println("entry size: {}", entry_span.size());
     }
 
     return 0;

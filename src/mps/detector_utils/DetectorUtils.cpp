@@ -1,15 +1,15 @@
 
 #include "mps/detector_utils/DetectorUtils.hpp"
+
+#ifdef HAS_CLI
 #include "mps/json/ConfigStructure.hpp"
 #include "mps/utils/CommonAlias.hpp"
-
-#include <algorithm>
-#include <iterator>
 #include <string>
 #include <vector>
 
-#ifdef HAS_CLI
 #include "mps/detector_utils/DetectorTypes.hpp"
+#include <algorithm>
+#include <iterator>
 
 #include "magic_enum/magic_enum.hpp"
 #include <optional>
@@ -20,18 +20,6 @@
 
 namespace mps
 {
-
-    auto DetectorUtils::get_param_names(const DetectorSpec& spec) -> std::vector<std::string>
-    {
-
-        auto parameter_names = std::vector<std::string>{};
-        parameter_names.reserve(spec.stddevs.size());
-        std::ranges::transform(spec.stddevs,
-                               std::back_inserter(parameter_names),
-                               [](const NamedVariable<double>& stddev) { return stddev.first; });
-
-        return parameter_names;
-    }
 
 #ifdef HAS_CLI
     namespace

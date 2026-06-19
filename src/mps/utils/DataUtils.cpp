@@ -8,34 +8,33 @@
 #include <ranges>
 #include <utility>
 
-PerParamModulePair DataUtils::add(const PerParamModulePair& lhs, const PerParamModulePair& rhs)
+namespace
 {
-
-    auto result = PerParamModulePair{};
-    result.second = lhs.second;
-    result.first.resize(lhs.first.size());
-    for (auto&& [param_type_vals_lhs, param_type_vals_rhs, param_type_res] :
-         std::ranges::views::zip(lhs.first, rhs.first, result.first))
+    template <typename BinaryOp>
+    auto calculate(const PerParamModulePair& lhs, const PerParamModulePair& rhs, BinaryOp binary_op)
+        -> PerParamModulePair
     {
-        param_type_res.reserve(param_type_vals_lhs.size());
-        std::ranges::transform(
-            param_type_vals_lhs, param_type_vals_rhs, std::back_inserter(param_type_res), std::plus<double>{});
+        auto result = PerParamModulePair{};
+        result.second = lhs.second;
+
+        for (const auto& par_name : lhs.first | std::views::keys)
+        {
+            auto& par_results = result.first.try_emplace(par_name).first->second;
+            par_results.reserve(lhs.first.at(par_name).size());
+            std::ranges::transform(
+                lhs.first.at(par_name), rhs.first.at(par_name), std::back_inserter(par_results), binary_op);
+        }
+        return result;
     }
-    return result;
+
+} // namespace
+
+auto DataUtils::add(const PerParamModulePair& lhs, const PerParamModulePair& rhs) -> PerParamModulePair
+{
+    return calculate(lhs, rhs, std::plus<double>{});
 }
 
-PerParamModulePair DataUtils::sub(const PerParamModulePair& lhs, const PerParamModulePair& rhs)
+auto DataUtils::sub(const PerParamModulePair& lhs, const PerParamModulePair& rhs) -> PerParamModulePair
 {
-
-    auto result = PerParamModulePair{};
-    result.second = lhs.second;
-    result.first.resize(lhs.first.size());
-    for (auto&& [param_type_vals_lhs, param_type_vals_rhs, param_type_res] :
-         std::ranges::views::zip(lhs.first, rhs.first, result.first))
-    {
-        param_type_res.reserve(param_type_vals_lhs.size());
-        std::ranges::transform(
-            param_type_vals_lhs, param_type_vals_rhs, std::back_inserter(param_type_res), std::minus<double>{});
-    }
-    return result;
+    return calculate(lhs, rhs, std::minus<double>{});
 }

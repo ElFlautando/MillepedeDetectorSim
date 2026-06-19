@@ -14,15 +14,23 @@ namespace mps
         std::vector<double> y;
         std::vector<double> module_id;
 
+        auto size() const -> auto
+        {
+            return module_id.size();
+        }
+
         // ClassDefNV(Data, 1);
     };
 
 } // namespace mps
-  //
+
 template <>
 struct std::formatter<mps::Data>
 {
-    static constexpr auto parse(std::format_parse_context& ctx) { return ctx.begin(); }
+    static constexpr auto parse(std::format_parse_context& ctx)
+    {
+        return ctx.begin();
+    }
 
     static constexpr auto format(const mps::Data& data, std::format_context& ctn)
     {

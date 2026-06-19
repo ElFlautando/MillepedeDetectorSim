@@ -16,17 +16,19 @@ namespace mps
     struct DetectorSpec
     {
         std::string type{ "generalized" };
-        size_t num_modules{ 21 };
-        double module_spacing{ 0.05 };
-        double module_width{ 0.05 };
-        double module_height{ 2.5 };
-        std::vector<NamedVariable<MinMaxPair>> parameter_ranges{ { "a", { 0.95, 1.05 } }, { "b", { -0.02, 0.02 } } };
-        std::vector<NamedVariable<double>> stddevs{ { "a", 0.005 }, { "b", 0.005 } };
+        size_t num_modules = 21;
+        double module_spacing = 0.05;
+        double module_width = 0.0;
+        double module_height = 2.5;
+        std::vector<std::string> parameter_names{ "a", "b" };
+        std::map<std::string, MinMaxPair> parameter_ranges{ { "a", { 0.95, 1.05 } }, { "b", { -0.02, 0.02 } } };
+        std::map<std::string, double> stddevs{ { "a", 0.005 }, { "b", 0.005 } };
     };
 
     struct MilleConfig
     {
-        std::vector<NamedVariable<std::vector<size_t>>> fixed_parameters{ { "a", { 0 } }, { "b", { 0, 20 } } };
+        std::map<std::string, std::vector<size_t>> fixed_parameters{ { "a", std::vector<std::size_t>{ 0 } },
+                                                                     { "b", std::vector<std::size_t>{ 0, 20 } } };
         bool force_zero_init_vals = false;
         int iterations = 3;
         int min_hit_filter = 3;

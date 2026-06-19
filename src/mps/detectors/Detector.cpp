@@ -7,8 +7,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <format>
-#include <iterator>
-#include <ranges>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -48,8 +46,8 @@ namespace mps
     };
 #endif
 
-    auto Detector::init(const std::vector<NamedVariable<MinMaxPair>>& param_ranges,
-                        const std::vector<NamedVariable<double>>& stddevs) -> void
+    auto Detector::init(const std::map<std::string, MinMaxPair>& param_ranges,
+                        const std::map<std::string, double>& stddevs) -> void
     {
         if (stddevs.size() != get_num_params())
         {
@@ -57,26 +55,29 @@ namespace mps
                 "Number of parameters ({}) and stddev ({}) must be equal. ", get_num_params(), stddevs.size()));
         }
 
-        stddev_vec_.reserve(get_num_params());
-        std::ranges::transform(stddevs,
-                               std::back_inserter(stddev_vec_),
-                               [this](const NamedVariable<double>& named_stddevs)
-                               { return ModuleValues(num_modules_, named_stddevs.second); });
+        for (const auto& [par_name, stddev] : stddevs)
+        {
+            auto& module_stds = stddev_vec_.try_emplace(par_name, std::vector<double>{}).first->second;
+            module_stds.resize(num_modules_);
+            std::ranges::fill(module_stds, stddev);
+        }
+
         if (param_ranges.size() != get_num_params())
         {
             throw std::runtime_error(
                 "List of parameter range for initialization must match number of parameters of this detector");
         }
-        params_vec_.resize(num_params_);
-        for (const auto& [params, param_range] : std::ranges::views::zip(params_vec_, param_ranges))
+        for (const auto& [par_name, range] : param_ranges)
         {
-            params.clear();
-            params.resize(num_modules_);
-            auto min_max_range = param_range.second;
+            auto& module_pars = params_vec_.try_emplace(par_name, std::vector<double>{}).first->second;
+            module_pars.resize(num_modules_);
 
-            auto get_rnd_param = [&min_max_range]()
-            { return RandomGenerator::sample_uniform(min_max_range[0], min_max_range[1]); };
-            std::ranges::generate(params, get_rnd_param);
+            auto get_rnd_param = [&range]()
+            {
+                auto [min, max] = range;
+                return RandomGenerator::sample_uniform(min, max);
+            };
+            std::ranges::generate(module_pars, get_rnd_param);
         }
     }
 
