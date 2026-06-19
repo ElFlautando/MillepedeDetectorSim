@@ -32,7 +32,6 @@ namespace fs = std::filesystem;
 #endif
 
 constexpr auto SIGMA = 0.05F;
-constexpr auto MIN_STDDEV = 0.001F;
 constexpr auto BUFFER_SIZE = 50000;
 
 namespace mps
@@ -52,10 +51,7 @@ namespace mps
                               const MilleConfig& config,
                               const MilleFiles::MilleFiles& mille_files,
                               const PerParamModulePair& init_param_presigma_pairs) const;
-        void set_working_dir(const auto& working_dir)
-        {
-            working_dir_ = working_dir;
-        }
+        void set_working_dir(const auto& working_dir) { working_dir_ = working_dir; }
         [[nodiscard]] auto decode_pede_results(const std::vector<PedeResultEntry>& result_entries,
                                                const DetectorConcept auto& detector) const -> PerParamModulePair;
 #endif
@@ -99,8 +95,10 @@ namespace mps
                 detector.get_local_fit_y(y_meas, DataUtils::get_module_params(param_init_vals, module_idx)));
         }
 
-        return fit_locals(event.x, x_err, y_vals, y_err);
+        auto fitter = Fitter{};
+        return fitter.fit(event.x, x_err, y_vals, y_err);
     }
+
 
 #ifdef HAS_CLI
     void MillePedeAdaptor::write_mille(std::string_view root_file_path,
@@ -127,8 +125,6 @@ namespace mps
             hist_writer.emplace(hist_path.c_str());
             hist_writer->add("r_meas_hist", "Residue hist", 100, -0.5, 0.5);
             hist_writer->add("chi_hist", "Chi sq hist", 200, 0, 11.0);
-            // hist_writer->add("sign_m", "sign_m", 300, -0.4, 0.4);
-            // hist_writer->add("sign_c", "sign_c", 300, -0.4, 0.4);
             hist_writer->add("r_meas_mods",
                              "Residue per module hist ",
                              detector.get_num_modules(),
@@ -160,46 +156,20 @@ namespace mps
             }
             const auto& loc_fit_res = res.value();
 
-            // std::println("!!! true: m: {} , c: {}", std::tan(evt.theta), evt.offset);
-            // std::println("!!! fit: m: {} , c: {}", loc_fit_res.first, loc_fit_res.second);
-            // std::println("!!! mods {}", evt.module_id);
-            // std::println(" ---");
-            // const auto diff_m = std::get<0>(loc_fit_res) - std::tan(evt.theta);
-            // const auto diff_c = std::get<1>(loc_fit_res) - evt.offset;
-
-            // std::println("!!! sign: {}, dm: {} , dc: {}",
-            //              (std::get<0>(loc_fit_res) > 0 ? "+" : "-"),
-            //              std::get<0>(loc_fit_res) - std::tan(evt.theta),
-            //              std::get<1>(loc_fit_res) - evt.offset);
-            // hist_writer->fill("sign_m", diff_m);
-            // hist_writer->fill("sign_c", diff_c);
-
             const auto m_0 = loc_fit_res.slope;
-            // const auto sigma = std::abs(detector.get_module_width() * m_0 / 2);
-            const auto sigma = std::abs(detector.get_module_width() * m_0);
-            // const auto sigma_rest = ;
-
-            // std::println("sigma {}", sigma);
-            // std::println("err_m {}, err_c {}", std::get<3>(loc_fit_res)[0], std::get<3>(loc_fit_res)[1]);
-            // std::println("sigma_rest {}", sigma_rest);
+            const auto variance = std::pow(detector.get_module_width() * m_0, 2);
 
             for (auto [module_idx, x_meas, y_meas] : std::ranges::views::zip(evt.module_id, evt.x, evt.y))
             {
-                // const auto y_0 = m_0 * x_meas + std::get<1>(loc_fit_res);
-                const auto y_0 = (m_0 * x_meas) + loc_fit_res.offset;
+                const auto y_0 = m_0 * x_meas + loc_fit_res.offset;
 
-                // const auto full_sigma = std::sqrt(std::pow(sigma, 2) + std::pow(std::get<3>(loc_fit_res)[0] * y_0, 2)
-                // +
-                //                                   std::pow(std::get<3>(loc_fit_res)[1], 2));
-                const auto full_sigma =
-                    std::sqrt(sigma * sigma + loc_fit_res.slope_err * y_0 * loc_fit_res.slope_err * y_0 +
-                              loc_fit_res.offset_err * loc_fit_res.offset_err);
+                const auto sigma = std::sqrt(variance + loc_fit_res.slope_err * x_meas * x_meas + loc_fit_res.offset_err +
+                                             +2 * x_meas * loc_fit_res.cov_var);
 
                 auto datapoint = mps::MilleDataPoint{};
                 auto loc_derivs_inner = { static_cast<float>(x_meas), 1.0F };
 
-                // FIXME : DEBUG full_sigma
-                detector.get_mille_point(y_meas, y_0, module_idx, loc_derivs_inner, datapoint, full_sigma);
+                detector.get_mille_point(y_meas, y_0, module_idx, loc_derivs_inner, datapoint, sigma);
 
                 if (hist_writer)
                 {

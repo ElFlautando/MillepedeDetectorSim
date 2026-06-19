@@ -38,6 +38,7 @@ namespace mps
         }
 
         [[nodiscard]] auto y_response(size_t module_idx, double y_real) const -> double;
+        [[nodiscard]] auto y_response_smeared(size_t module_idx, double y_real) const -> double;
 
         void get_mille_point(double y_meas,
                              double y_0,

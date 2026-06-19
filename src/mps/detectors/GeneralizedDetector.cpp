@@ -1,6 +1,7 @@
 #include "GeneralizedDetector.hpp"
 #include "mps/utils/CommonAlias.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <ranges>
@@ -11,11 +12,21 @@
 #include "mps/utils/RandomGenerator.hpp"
 #include <fmt/base.h>
 #include <fmt/ranges.h>
-#include <print>
 #endif
 
 namespace mps
 {
+
+    auto GeneralizedDetector::y_response_smeared(size_t module_idx, double y_real) const -> double
+    {
+        const auto a_val =
+            RandomGenerator::sample_normal(get_params_vec_ref()[0][module_idx], get_stddev_vec_ref()[0][module_idx]);
+        const auto b_val =
+            RandomGenerator::sample_normal(get_params_vec_ref()[1][module_idx], get_stddev_vec_ref()[1][module_idx]);
+
+        return (a_val * y_real) + b_val;
+    }
+
     auto GeneralizedDetector::y_response(size_t module_idx, double y_real) const -> double
     {
         const auto a_val = get_params_vec_ref()[0][module_idx];
@@ -27,6 +38,9 @@ namespace mps
     auto GeneralizedDetector::get_transformed_parameters(const PerParamModulePair& params_stddev_pair) const
         -> PerParamModulePair
     {
+
+      // TODO : remove magic number
+      constexpr auto MIN_STDDEV_T = 0.001;
 
         const auto& params_vec = params_stddev_pair.first;
         const auto& stddev_vec = params_stddev_pair.second;
@@ -40,11 +54,11 @@ namespace mps
             const auto g_a = 1 / a_val;
             const auto g_a_stddev = a_stddev * (a_val * a_val);
             transformed_params[0].push_back(g_a);
-            transformed_stddevs[0].push_back(std::copysign(g_a_stddev, a_stddev));
+            transformed_stddevs[0].push_back(std::copysign(std::max(g_a_stddev, MIN_STDDEV_T), a_stddev));
 
             transformed_params[1].push_back(b_val * g_a);
-            transformed_stddevs[1].push_back(
-                std::copysign(std::sqrt(std::pow(b_stddev * g_a, 2) + std::pow(b_val * g_a_stddev, 2)), b_stddev));
+            const auto stddev_b_t = std::sqrt(std::pow(b_stddev * g_a, 2) + std::pow(b_val * g_a_stddev, 2));
+            transformed_stddevs[1].push_back(std::copysign(std::max(stddev_b_t, MIN_STDDEV_T), b_stddev));
         }
 
         return std::pair{ transformed_params, transformed_stddevs };
@@ -66,7 +80,7 @@ namespace mps
                                               size_t module_idx,
                                               const LocalDerivatives& loc_derivs_inner,
                                               MilleDataPoint& entrypoint,
-                                              [[maybe_unused]] double sigma) const
+                                              double sigma) const
 
     {
         entrypoint.clear();

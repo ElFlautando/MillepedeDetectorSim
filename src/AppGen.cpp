@@ -186,7 +186,7 @@ int main(int argc, char** argv)
 
                     // Save initial parameters
                     auto init_param_pair = mps::InitParamGen::get_initial_parameters(
-                        detector, detector_config.mille_config.fixed_parameters, detector_config.init_err_factor);
+                        detector, detector_config.mille_config.fixed_parameters, detector_config.init_sigma);
 
                     const auto init_param_data =
                         mps::ParamDataIO::transform_to_param_data(init_param_pair, detector.get_param_names());

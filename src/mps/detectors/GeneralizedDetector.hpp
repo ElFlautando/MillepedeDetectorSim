@@ -34,6 +34,7 @@ namespace mps
         }
 
         [[nodiscard]] auto y_response(size_t module_idx, double y_real) const -> double;
+        [[nodiscard]] auto y_response_smeared(size_t module_idx, double y_real) const -> double;
         [[nodiscard]] auto get_transformed_parameters() const -> PerParamModulePair;
         [[nodiscard]] auto get_transformed_parameters(const PerParamModulePair& params_stddev_pair) const
             -> PerParamModulePair;

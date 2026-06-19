@@ -18,6 +18,18 @@ namespace mps
         return (a_val * a_val * y_real) + (b_val * y_real) + c_val;
     }
 
+    auto QuadraticDetector::y_response_smeared(size_t module_idx, double y_real) const -> double
+    {
+        auto a_val =
+            RandomGenerator::sample_normal(get_params_vec_ref()[0][module_idx], get_stddev_vec_ref()[0][module_idx]);
+        auto b_val =
+            RandomGenerator::sample_normal(get_params_vec_ref()[1][module_idx], get_stddev_vec_ref()[1][module_idx]);
+        auto c_val =
+            RandomGenerator::sample_normal(get_params_vec_ref()[2][module_idx], get_stddev_vec_ref()[2][module_idx]);
+
+        return (a_val * a_val * y_real) + (b_val * y_real) + c_val;
+    }
+
     void QuadraticDetector::get_mille_point(double y_meas,
                                             [[maybe_unused]] double y_0,
                                             size_t module_idx,

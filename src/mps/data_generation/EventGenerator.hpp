@@ -45,7 +45,7 @@ namespace mps::EventGenerator
         {
             const auto x_evt_pos = detector.x_response(module_idx);
             const auto y_real = (slope * x_evt_pos) + data.offset;
-            const auto y_meas = detector.y_response(module_idx, y_real);
+            const auto y_meas = detector.y_response_smeared(module_idx, y_real);
 
             // Save data point only if it event was captured inside detector
             if ((-module_height <= y_real) && (y_real <= module_height))

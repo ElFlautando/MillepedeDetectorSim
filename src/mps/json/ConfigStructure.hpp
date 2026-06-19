@@ -20,7 +20,7 @@ namespace mps
         double module_spacing{ 0.05 };
         double module_width{ 0.05 };
         double module_height{ 2.5 };
-        std::vector<NamedVariable<MinMaxPair>> parameter_ranges{ { "a", { 2.0, 3.0 } }, { "b", { 4.0, 5.0 } } };
+        std::vector<NamedVariable<MinMaxPair>> parameter_ranges{ { "a", { 0.95, 1.05 } }, { "b", { -0.02, 0.02 } } };
         std::vector<NamedVariable<double>> stddevs{ { "a", 0.005 }, { "b", 0.005 } };
     };
 
@@ -40,7 +40,7 @@ namespace mps
         std::string name{ "gen0" };
         DetectorSpec spec{};
         std::string param_overwrite_path;
-        MinMaxPair init_err_factor{ 0.8, 1.2 };
+        double init_sigma = 0.01;
         MilleConfig mille_config{};
     };
 

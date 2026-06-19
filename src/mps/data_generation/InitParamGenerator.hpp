@@ -14,16 +14,18 @@ namespace mps
 {
     namespace InitParamGen
     {
+
+        constexpr auto MIN_STDDEV = 0.001;
         [[nodiscard]] auto get_initial_parameters(
             const DetectorConcept auto& detector,
             const std::vector<NamedVariable<std::vector<size_t>>> fixed_param_mask,
-            const MinMaxPair& init_err_range) -> PerParamModulePair;
+            double init_sigma) -> PerParamModulePair;
 
     } // namespace InitParamGen
 
     auto InitParamGen::get_initial_parameters(const DetectorConcept auto& detector,
                                               std::vector<NamedVariable<std::vector<size_t>>> fixed_param_mask,
-                                              const MinMaxPair& init_err_range) -> PerParamModulePair
+                                              const double init_sigma) -> PerParamModulePair
 
     {
         const auto& params_true = detector.get_params_vec_ref();
@@ -47,13 +49,13 @@ namespace mps
             std::ranges::transform(
                 std::ranges::views::enumerate(true_param_per_module),
                 std::back_inserter(init_param_per_module),
-                [&fixed_modules, &init_err_range](const auto& true_val_enum)
+                [&fixed_modules, init_sigma](const auto& true_val_enum)
                 {
                     const auto& [module_idx, true_val] = true_val_enum;
 
-                    return (std::ranges::find(fixed_modules.second, module_idx) == fixed_modules.second.end())
-                               ? true_val * RandomGenerator::sample_uniform(init_err_range[0], init_err_range[1])
-                               : true_val;
+                    return true_val + (std::ranges::find(fixed_modules.second, module_idx) == fixed_modules.second.end()
+                                           ? RandomGenerator::sample_normal(0.0, init_sigma)
+                                           : 0.0);
                 });
 
             std::ranges::transform(
@@ -65,7 +67,7 @@ namespace mps
 
                     return (std::ranges::find(fixed_modules.second, module_idx) == fixed_modules.second.end())
                                ? true_val
-                               : -true_val;
+                               : -std::max(MIN_STDDEV, true_val);
                 });
         }
 

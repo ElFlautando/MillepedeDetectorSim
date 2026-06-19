@@ -12,9 +12,12 @@ namespace mps
         {
             double slope{};
             double offset{};
-            double chi2{};
+
             double slope_err{};
             double offset_err{};
+            double cov_var{};
+
+            double chi2;
         };
 
         Fitter() = default;

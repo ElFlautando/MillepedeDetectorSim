@@ -88,10 +88,7 @@ namespace mps
     auto Detector::x_response(size_t module_idx) const -> double
     {
         const auto offset = RandomGenerator::sample_uniform(-module_width_ / 2, module_width_ / 2);
-        // std::println("!!! Offset {}", offset);
         return get_module_position(module_idx) + offset;
-
-        // return get_module_position(module_idx);
     }
 
     auto Detector::get_detector_state() const -> ParamData

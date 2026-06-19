@@ -10,7 +10,6 @@
 #include <gsl/gsl_errno.h>
 #include <gsl/gsl_fit.h>
 #endif
-#include <cmath>
 #include <optional>
 #include <span>
 #include <sys/types.h>
@@ -19,9 +18,9 @@ namespace mps
 {
     // TODO : no need for x,y errs. just use UnBinData
     auto Fitter::fit(std::span<const double> data_x,
-                     [[maybe_unused]] std::span<const double> errs_x,
+                     std::span<const double> errs_x,
                      std::span<const double> data_y,
-                     [[maybe_unused]] std::span<const double> errs_y) -> std::optional<Result>
+                     std::span<const double> errs_y) -> std::optional<Result>
 #ifdef HAS_ROOT
     {
         auto fitter = ROOT::Fit::Fitter{};
@@ -35,7 +34,7 @@ namespace mps
                                     [](const double* variables, const double* parameters)
                                     {
                                         auto x_val = variables[0];
-                                        return x_val * parameters[0] + parameters[1];
+                                        return (x_val * parameters[0]) + parameters[1];
                                     },
                                     0.0,
                                     120.,
@@ -51,12 +50,13 @@ namespace mps
 
         if (fitter.LinearFit(data_points))
         {
-            const auto& root_res = fitter.Result();
-            return Result{ .slope = root_res.Parameter(0),
-                           .offset = root_res.Parameter(1),
-                           .chi2 = root_res.Chi2(),
-                           .slope_err = root_res.Error(0),
-                           .offset_err = root_res.Error(1) };
+            const auto& res = fitter.Result();
+            return Result{ .slope = res.Parameter(0),
+                              .offset = res.Parameter(1),
+                              .slope_err = res.CovMatrix(0, 0),
+                              .offset_err = res.CovMatrix(1, 1),
+                              .cov_var = res.CovMatrix(0, 1),
+                              .chi2 = res.Chi2() };
         }
 
         return {};

@@ -2,7 +2,7 @@
 
 // #include "ExponentialDetector.hpp"
 #include "mps/detectors/GeneralizedDetector.hpp"
-#include "mps/detectors/QuadraticDetector.hpp"
+//#include "mps/detectors/QuadraticDetector.hpp"
 #include "mps/detectors/SimpleDetector.hpp"
 // #include "mps/detectors/SinusoidalDetector.hpp"
 
@@ -13,5 +13,5 @@
 //
 namespace mps
 {
-    using DetectorVariant = std::variant<SimpleDetector, GeneralizedDetector, QuadraticDetector>;
+    using DetectorVariant = std::variant<SimpleDetector, GeneralizedDetector>;
 }
