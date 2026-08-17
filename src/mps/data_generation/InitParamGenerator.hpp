@@ -1,6 +1,5 @@
 #pragma once
 
-#include "mps/detectors/DetectorConcept.hpp"
 #include "mps/utils/CommonAlias.hpp"
 #include "mps/utils/RandomGenerator.hpp"
 
@@ -14,18 +13,18 @@ namespace mps::InitParamGen
 {
     constexpr auto MIN_STDDEV = 0.001;
 
-    [[nodiscard]] auto get_initial_parameters(const DetectorConcept auto& detector,
-                                              std::map<std::string, std::vector<size_t>> fixed_param_mask,
-                                              const double init_sigma) -> PerParamModulePair
+    [[nodiscard]] inline auto get_initial_parameters(
+        std::tuple<const PerParamModuleValue&, const PerParamModuleValue&> params_stddev_pair,
+        std::map<std::string, std::vector<size_t>> fixed_param_mask,
+        const double init_sigma) -> PerParamModulePair
 
     {
-        const auto& params_true = detector.get_params_vec_ref();
-        const auto& stddev_true = detector.get_stddev_vec_ref();
+        const auto [params_true, stddev_true] = params_stddev_pair;
 
         auto init_params = PerParamModuleValue{};
         auto init_stddevs = PerParamModuleValue{};
 
-        for (const auto& par_name : detector.get_param_names())
+        for (const auto& par_name : params_true | std::views::keys)
         {
             auto& init_par_modules = init_params.try_emplace(par_name).first->second;
             auto& init_std_modules = init_stddevs.try_emplace(par_name).first->second;

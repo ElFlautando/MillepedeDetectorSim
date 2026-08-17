@@ -43,7 +43,20 @@ namespace mps
             set_init_pars();
         }
 
+        void set_init_t_pars(const std::map<std::string, std::vector<double>>& pars)
+        {
+            init_parameters_t_.first = pars;
+            init_parameters_ = detector_->get_inverse_transformed_parameters(init_parameters_t_);
+        }
+
         auto generate_one_entry_data(bool use_init_value = true) -> std::span<const mps::MilleEntryPoint>
+        {
+
+            return use_init_value ? generate_one_entry_data(get_init_pars()) : generate_one_entry_data(get_true_pars());
+        }
+
+        auto generate_one_entry_data(const std::map<std::string, std::vector<double>>& pars)
+            -> std::span<const mps::MilleEntryPoint>
         {
             const auto& spec = config_->detector.spec;
             const auto detector_width = spec.module_spacing * detector_->get_num_modules();
@@ -54,9 +67,7 @@ namespace mps
                 std::println(stderr, "ERROR: data generation failed");
                 return {};
             }
-            return use_init_value
-                       ? convert_sim_data_to_mille_point(data_buffer_, local_fits_, entry_buffer_, get_init_pars())
-                       : convert_sim_data_to_mille_point(data_buffer_, local_fits_, entry_buffer_, get_true_pars());
+            return convert_sim_data_to_mille_point(data_buffer_, local_fits_, entry_buffer_, pars);
         }
 
         auto get_true_pars() const -> const auto&
@@ -103,6 +114,7 @@ namespace mps
         {
             return local_fits_;
         }
+
         auto get_local_fit_values() const -> const mps::MillePedeAdaptor::FitInput&
         {
             return local_fit_values_;
@@ -182,12 +194,11 @@ namespace mps
         void set_init_pars()
         {
             const auto& detector_config = config_->detector;
-            auto init_param_pair = mps::InitParamGen::get_initial_parameters(
-                *detector_, detector_config.mille_config.fixed_parameters, detector_config.init_sigma);
-            init_parameters_ = init_param_pair;
-            init_parameters_t_ = detector_->get_transformed_parameters(init_param_pair);
             true_parameters_t_ =
                 detector_->get_transformed_parameters(std::tie(get_true_pars(), get_true_pars_errors()));
+            init_parameters_t_ = mps::InitParamGen::get_initial_parameters(
+                true_parameters_t_, detector_config.mille_config.fixed_parameters, detector_config.init_sigma);
+            init_parameters_ = detector_->get_inverse_transformed_parameters(init_parameters_t_);
         }
     };
 
