@@ -31,6 +31,16 @@
         "LIB_MODE": "ON",
         "CMAKE_BUILD_TYPE": "RelWithDebInfo"
       }
+    },
+    {
+      "name": "library-libc++",
+      "displayName": "Library config with libc++",
+      "description": "Library build with libc++",
+      "inherits": "library",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++",
+        "CMAKE_EXE_LINKER_FLAGS": "-lc++abi"
+      }
     }
   ],
   "buildPresets": [
@@ -41,6 +51,10 @@
     {
       "name": "library",
       "configurePreset": "library"
+    },
+    {
+      "name": "library-libc++",
+      "configurePreset": "library-libc++"
     }
   ],
   "workflowPresets": [
@@ -67,6 +81,19 @@
         {
           "type": "build",
           "name": "library"
+        }
+      ]
+    },
+    {
+      "name": "library-libc++",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "library-libc++"
+        },
+        {
+          "type": "build",
+          "name": "library-libc++"
         }
       ]
     }
