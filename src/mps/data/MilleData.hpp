@@ -12,12 +12,12 @@ namespace mps
 #ifndef HAS_MILLEPEDE
     struct MilleEntryPoint
     {
-        std::vector<float> locals;                      // local derivatives
-        std::vector<float> local_errs;                  // local derivatives error
-        std::vector<std::pair<int, float>> globals;     // global label and derivatives pair
-        std::vector<std::pair<int, float>> global_errs; // global label and error pair
-        float measurement = 0.;                         // measurement corresponding to the error value
-        float sigma = 1.;                               // error value
+        std::vector<float> locals{};                      // local derivatives
+        std::vector<float> local_errs{};                  // local derivatives error
+        std::vector<std::pair<int, float>> globals{};     // global label and derivatives pair
+        std::vector<std::pair<int, float>> global_errs{}; // global label and error pair
+        float measurement = 0.;                           // measurement corresponding to the error value
+        float sigma = 1.;                                 // error value
         void clear()
         {
             locals.clear();
