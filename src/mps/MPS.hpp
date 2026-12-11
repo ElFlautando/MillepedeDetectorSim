@@ -161,7 +161,8 @@ namespace mps
             local_fits.push_back(loc_fit_res.offset);
 
             const auto m_0 = static_cast<float>(loc_fit_res.slope);
-            const auto sigma = std::abs(detector.get_module_width() * m_0);
+            // const auto sigma = std::abs(detector.get_module_width() * m_0);
+            const auto sigma = 0.;
             const auto n_points = evt.module_id.size();
             auto entry_span = get_view_of(n_points, entrypoints);
 
@@ -170,9 +171,10 @@ namespace mps
             {
                 const auto y_0 = (m_0 * x_meas) + loc_fit_res.offset;
 
-                const auto full_sigma =
-                    std::sqrt(sigma * sigma + loc_fit_res.slope_err * y_0 * loc_fit_res.slope_err * y_0 +
-                              loc_fit_res.offset_err * loc_fit_res.offset_err);
+                // const auto full_sigma =
+                //     std::sqrt(sigma * sigma + loc_fit_res.slope_err * y_0 * loc_fit_res.slope_err * y_0 +
+                //               loc_fit_res.offset_err * loc_fit_res.offset_err);
+                const auto full_sigma = sigma;
                 auto loc_derivs_inner = { static_cast<float>(x_meas), 1.0F }; // slope, offset
 
                 detector.get_mille_point(

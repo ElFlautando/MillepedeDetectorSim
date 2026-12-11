@@ -3,6 +3,7 @@
 #include "mps/utils/RandomGenerator.hpp"
 
 #include <cstddef>
+#include <print>
 #include <ranges>
 #include <utility>
 #include <vector>
@@ -103,10 +104,16 @@ namespace mps
         entrypoint.clear();
         auto label_base = static_cast<int>(module_idx * get_num_params());
 
+        const static auto x_err = module_width_ / std::sqrt(12);
+
         entrypoint.locals.emplace_back(loc_derivs_inner[0] * -1);
         entrypoint.locals.emplace_back(loc_derivs_inner[1] * -1);
+        entrypoint.local_errs.emplace_back(x_err);
+        entrypoint.local_errs.emplace_back(0.F);
         entrypoint.globals.emplace_back(label_base + 1, static_cast<float>(y_meas));
-        entrypoint.globals.emplace_back(label_base + 2, -1.0F);
+        entrypoint.globals.emplace_back(label_base + 2, -1.0);
+        entrypoint.global_errs.emplace_back(label_base + 1, sigma);
+        entrypoint.global_errs.emplace_back(label_base + 2, 0.);
         entrypoint.measurement = static_cast<float>(-(y_meas - y_response(module_idx, y_0, pars)));
         entrypoint.sigma = static_cast<float>(sigma);
     };

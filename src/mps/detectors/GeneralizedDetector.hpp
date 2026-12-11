@@ -24,6 +24,7 @@ namespace mps
         explicit GeneralizedDetector(const DetectorSpec& spec)
 
             : Detector{ spec, GeneralizedDetDefaults::NUM_PARAMS }
+            , module_width_{ spec.module_width }
         {
         }
 
@@ -69,5 +70,8 @@ namespace mps
                              double sigma = 1.0) const;
 
         [[nodiscard]] static auto get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) -> double;
+
+      private:
+        double module_width_ = 0.;
     };
 } // namespace mps
