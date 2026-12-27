@@ -8,6 +8,13 @@
 
 namespace mps
 {
+    enum class FileType : std::uint8_t
+    {
+        none,
+        binary,
+        proto,
+    };
+
     namespace ConfigConstants
     {
         constexpr auto ARCHIVED_CONFIG_NAME = std::string_view{ "config.json" };
@@ -56,6 +63,7 @@ namespace mps
     {
         GenerationConfig generation{};
         std::string data_root_dir{ "." };
+        FileType output_file_type = FileType::binary;
         bool use_date_naming{ true };
         std::vector<DetectorConfig> detectors{ DetectorConfig{} };
         bool debug_mode{ false };

@@ -127,7 +127,7 @@ int main(int argc, char** argv)
             const auto spec = detector_config.spec;
             const auto type = mps::DetectorUtils::get_type(spec.type);
 
-            // check if detectortype can be determined
+            // check if detector type can be determined
             if (!type.has_value())
             {
                 std::println("Detector type unknown. Use -l to list available options");
@@ -136,15 +136,15 @@ int main(int argc, char** argv)
 
             const auto overwrite_detector_params = !detector_config.param_overwrite_path.empty();
             auto detector_variant = [overwrite_detector_params,
-                                     &true_val_subsitution_path = detector_config.param_overwrite_path,
+                                     &true_val_substitution_path = detector_config.param_overwrite_path,
                                      &type,
-                                     &spec]()
+                                     &spec]() -> auto
             {
                 if (overwrite_detector_params)
                 {
-                    std::println("Overriding true values with {}", true_val_subsitution_path);
+                    std::println("Overriding true values with {}", true_val_substitution_path);
                     const auto param_data = mps::JsonIO::get_data<mps::ParamDataCollection>(
-                        fs::absolute(true_val_subsitution_path).string());
+                        fs::absolute(true_val_substitution_path).string());
                     return mps::DetectorFactory::make_detector(
                         type.value(), spec, param_data.data.at(std::string{ mps::ParamConstants::TRUE_NAME }));
                 }

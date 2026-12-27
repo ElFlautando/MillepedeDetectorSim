@@ -12,6 +12,7 @@ class ExampleRecipe(ConanFile):
         self.requires("magic_enum/0.9.7")
         self.requires("fmt/12.1.0", options={"header_only": True})
         self.requires("centipede/[*]")
+        self.requires("spdlog/1.16.0", options={"use_std_fmt": True})  # type: ignore
 
     def generate(self):
         tc = CMakeToolchain(self)

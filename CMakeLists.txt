@@ -28,6 +28,7 @@ find_package(magic_enum REQUIRED)
 find_package(glaze REQUIRED)
 find_package(CLI11 REQUIRED)
 find_package(centipede REQUIRED)
+find_package(spdlog REQUIRED)
 
 find_package(Boost REQUIRED CONFIG COMPONENTS headers process)
 find_package(fmt REQUIRED)
