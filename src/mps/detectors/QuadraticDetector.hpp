@@ -1,11 +1,11 @@
 #pragma once
-#include "mps/data/MilleData.hpp"
 #include "mps/detector_utils/DetectorTypes.hpp"
 #include "mps/detectors/Detector.hpp"
 #include "mps/json/ConfigStructure.hpp"
 #include "mps/json/RuntimeStructs.hpp"
 #include "mps/utils/CommonAlias.hpp"
 
+#include <centipede/centipede.hpp>
 #include <cstddef>
 
 namespace mps
@@ -40,7 +40,7 @@ namespace mps
                              [[maybe_unused]] double y_0,
                              size_t module_idx,
                              const LocalDerivatives& loc_derivs_inner,
-                             MilleDataPoint& entrypoint,
+                             centipede::EntryPoint<>& entrypoint,
                              [[maybe_unused]] double sigma) const;
 
         [[nodiscard]] auto get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) const -> double;

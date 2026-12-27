@@ -22,6 +22,7 @@ if(NOT LIB_MODE)
         mps
         PUBLIC # boost_headers::boost_headers
             Boost::headers
+            Boost::process
             ROOT::Core
             ROOT::Hist
             ROOT::MathCore
@@ -29,10 +30,11 @@ if(NOT LIB_MODE)
             ROOT::ROOTNTuple
             fmt::fmt-header-only
             glaze::glaze
-            millepede::mille
+            centipede::centipede
             magic_enum::magic_enum
     )
 
+    target_compile_options(mps PUBLIC "-Wno-#warnings")
     add_executable(app_datagen)
     target_sources(app_datagen PRIVATE AppGen.cpp)
     target_link_libraries(app_datagen PRIVATE mps CLI11::CLI11)
@@ -52,4 +54,4 @@ target_link_libraries(mps PUBLIC data)
 
 install(TARGETS mps EXPORT mps FILE_SET publicHeaders)
 
-install(PACKAGE_INFO mps EXPORT mps VERSION 1.0.0)
+# install(PACKAGE_INFO mps EXPORT mps VERSION 1.0.0)

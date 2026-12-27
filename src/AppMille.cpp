@@ -102,9 +102,8 @@ int main(int argc, char** argv)
                  &config,
                  &generated_param_data](auto& detector)
                 {
-                    const auto param_names = mps::DetectorUtils::get_param_names(spec);
                     detector.set_name(std::move(detector_name));
-                    detector.set_param_names(std::move(param_names));
+                    detector.set_param_names(spec.parameter_names);
                     const auto mille_files = MilleFiles::get_mille_files(detector.get_name());
 
                     const auto pede_init_key =
@@ -117,7 +116,7 @@ int main(int argc, char** argv)
                     mille.set_working_dir(working_dir / fs::path("millepede"));
                     mille.write_mille(
                         mille_files.root_file, mille_files.mille_file, detector, mille_config, config.debug_mode);
-                    mille.write_steer_file(detector, mille_config, mille_files, pede_init_vals);
+                    // mille.write_steer_file(detector, mille_config, mille_files, pede_init_vals);
 
                     const auto bin_dir = mps::FileUtils::get_exe_dir();
                     // TODO : clean up working_dir
@@ -126,7 +125,7 @@ int main(int argc, char** argv)
                     auto result_parser = mps::PedeResParser();
                     auto pede_results = result_parser.parse_result(result_path, 1);
 
-                    auto pede_res = mille.decode_pede_results(pede_results, detector);
+                    // auto pede_res = mille.decode_pede_results(pede_results, detector);
 
                     using Detector_t = std::remove_cvref_t<decltype(detector)>;
 
@@ -134,23 +133,23 @@ int main(int argc, char** argv)
 
                     // pede result is difference. apply difference on initial values
                     // Do this before possible inverse transformation
-                    pede_res = DataUtils::add(pede_init_vals, pede_res);
+                    // pede_res = DataUtils::add(pede_init_vals, pede_res);
 
-                    if constexpr (mps::needsParameterTransformation<Detector_t>)
-                    {
-                        if (config.debug_mode)
-                        {
-                            const auto pede_res_data_t = mps::ParamDataIO::transform_to_param_data(
-                                pede_res.first, pede_res.second, detector.get_param_names());
-                            param_writer.append_data(mps::ParamConstants::RESULT_NAME_T, pede_res_data_t);
-                        }
-                        // Overwrite pede_res with inverse trafo
-                        pede_res = detector.get_inverse_transformed_parameters(pede_res);
-                    }
+                    // if constexpr (mps::needsParameterTransformation<Detector_t>)
+                    // {
+                    //     if (config.debug_mode)
+                    //     {
+                    //         const auto pede_res_data_t = mps::ParamDataIO::transform_to_param_data(
+                    //             pede_res.first, pede_res.second, detector.get_param_names());
+                    //         param_writer.append_data(mps::ParamConstants::RESULT_NAME_T, pede_res_data_t);
+                    //     }
+                    //     // Overwrite pede_res with inverse trafo
+                    //     pede_res = detector.get_inverse_transformed_parameters(pede_res);
+                    // }
 
-                    const auto pede_res_data = mps::ParamDataIO::transform_to_param_data(
-                        pede_res.first, pede_res.second, detector.get_param_names());
-                    param_writer.append_data(mps::ParamConstants::RESULT_NAME, pede_res_data);
+                    // const auto pede_res_data = mps::ParamDataIO::transform_to_param_data(
+                    //     pede_res.first, pede_res.second, detector.get_param_names());
+                    // param_writer.append_data(mps::ParamConstants::RESULT_NAME, pede_res_data);
                     param_writer.write(mps::FileUtils::merge_paths_to_str(
                         working_dir,
                         fmt::format("{}_{}", detector.get_name(), mps::ParamConstants::RESULT_FILENAME_POST)));

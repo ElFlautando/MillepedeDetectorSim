@@ -15,16 +15,16 @@ namespace mps
                                          [[maybe_unused]] double y_0,
                                          size_t module_idx,
                                          const LocalDerivatives& loc_derivs_inner,
-                                         MilleDataPoint& entrypoint,
+                                         centipede::EntryPoint<>& entrypoint,
                                          [[maybe_unused]] double sigma) const
     {
-        entrypoint.clear();
-        entrypoint.locals = loc_derivs_inner;
+        entrypoint.reset();
+        entrypoint.set_locals(loc_derivs_inner);
         auto label_base = static_cast<int>(module_idx * get_num_params());
-        entrypoint.globals.emplace_back(label_base + 1, 1.0F);
+        entrypoint.add_global(label_base + 1, 1.0F);
 
-        entrypoint.measurement = static_cast<float>(y_meas - y_response(module_idx, y_0));
-        entrypoint.sigma = 0.1F;
+        entrypoint.set_measurement(
+            centipede::ValueErrorF{ static_cast<float>(y_meas - y_response(module_idx, y_0)), 0.1F });
     };
 
     auto SimpleDetector::get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) const -> double

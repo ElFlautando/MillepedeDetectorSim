@@ -5,9 +5,6 @@
 #include <concepts>
 #include <cstddef>
 #include <string_view>
-#ifdef HAS_CLI
-#include "MilleEntry.hpp"
-#endif
 
 namespace millepede
 {

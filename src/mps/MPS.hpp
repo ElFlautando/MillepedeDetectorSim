@@ -49,14 +49,14 @@ namespace mps
             init_parameters_ = detector_->get_inverse_transformed_parameters(init_parameters_t_);
         }
 
-        auto generate_one_entry_data(bool use_init_value = true) -> std::span<const mps::MilleEntryPoint>
+        auto generate_one_entry_data(bool use_init_value = true) -> std::span<const centipede::EntryPoint<>>
         {
 
             return use_init_value ? generate_one_entry_data(get_init_pars()) : generate_one_entry_data(get_true_pars());
         }
 
         auto generate_one_entry_data(const std::map<std::string, std::vector<double>>& pars)
-            -> std::span<const mps::MilleEntryPoint>
+            -> std::span<const centipede::EntryPoint<>>
         {
             const auto& spec = config_->detector.spec;
             const auto detector_width = spec.module_spacing * detector_->get_num_modules();
@@ -131,7 +131,7 @@ namespace mps
         std::unique_ptr<DetectorClass> detector_ = nullptr;
         mps::Data data_buffer_;
         std::vector<double> local_fits_;
-        std::vector<mps::MilleEntryPoint> entry_buffer_;
+        std::vector<centipede::EntryPoint<>> entry_buffer_;
         mps::MillePedeAdaptor::FitInput local_fit_values_;
 
         PerParamModulePair init_parameters_;
@@ -140,8 +140,9 @@ namespace mps
 
         auto convert_sim_data_to_mille_point(const mps::Data& evt,
                                              std::vector<double>& local_fits,
-                                             std::vector<mps::MilleEntryPoint>& entrypoints,
-                                             const PerParamModuleValue& pars) -> std::span<const mps::MilleEntryPoint>
+                                             std::vector<centipede::EntryPoint<>>& entrypoints,
+                                             const PerParamModuleValue& pars)
+            -> std::span<const centipede::EntryPoint<>>
         {
             local_fits.clear();
             const auto& config = config_->detector.mille_config;
@@ -183,8 +184,8 @@ namespace mps
             return entry_span;
         }
 
-        static auto get_view_of(std::size_t num, std::vector<mps::MilleEntryPoint>& entrypoints)
-            -> std::span<mps::MilleEntryPoint>
+        static auto get_view_of(std::size_t num, std::vector<centipede::EntryPoint<>>& entrypoints)
+            -> std::span<centipede::EntryPoint<>>
         {
             if (num > entrypoints.size())
             {

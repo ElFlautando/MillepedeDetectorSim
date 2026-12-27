@@ -1,6 +1,6 @@
 #pragma once
 
-// #include <Rtypes.h>
+#include <Rtypes.h>
 #include <format>
 #include <vector>
 
@@ -14,16 +14,19 @@ namespace mps
         std::vector<double> y;
         std::vector<double> module_id;
 
+        Data() = default;
+
         auto size() const -> auto
         {
             return module_id.size();
         }
 
-        // ClassDefNV(Data, 1);
+        ClassDefNV(Data, 1);
     };
 
 } // namespace mps
 
+#ifndef __ROOTCLING__
 template <>
 struct std::formatter<mps::Data>
 {
@@ -45,3 +48,4 @@ struct std::formatter<mps::Data>
         );
     }
 };
+#endif

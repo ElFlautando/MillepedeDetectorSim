@@ -1,10 +1,10 @@
 #pragma once
-#include "mps/data/MilleData.hpp"
 #include "mps/detector_utils/DetectorTypes.hpp"
 #include "mps/detectors/Detector.hpp"
 #include "mps/json/ConfigStructure.hpp"
 #include "mps/json/RuntimeStructs.hpp"
 #include "mps/utils/CommonAlias.hpp"
+#include <centipede/centipede.hpp>
 #include <cstddef>
 
 namespace millepede
@@ -38,10 +38,13 @@ namespace mps
         }
 
         [[nodiscard]] auto y_response(size_t module_idx, double y_real) const -> double;
-        [[nodiscard]] auto get_mille_point(const LocalDerivatives& loc_derivs_inner,
-                                           size_t idx,
-                                           double y_meas,
-                                           double y_0,
-                                           const ModuleValues& initial_params) const -> MilleDataPoint;
+        void get_mille_point(double y_meas,
+                             double y_0,
+                             size_t module_idx,
+                             const LocalDerivatives& loc_derivs_inner,
+                             centipede::EntryPoint<>& entrypoint,
+                             const ModuleValues& initial_params
+
+        ) const;
     };
 } // namespace mps

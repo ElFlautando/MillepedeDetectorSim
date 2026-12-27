@@ -17,27 +17,31 @@ namespace mps
         return a_val * std::sin(b_val * y_real);
     }
 
-    auto SinusoidalDetector::get_mille_point(const LocalDerivatives& loc_derivs_inner,
-                                             size_t idx,
-                                             double y_meas,
+    void SinusoidalDetector::get_mille_point(double y_meas,
                                              double y_0,
-                                             const ModuleValues& initial_params) const -> MilleDataPoint
+                                             size_t module_idx,
+                                             const LocalDerivatives& loc_derivs_inner,
+                                             centipede::EntryPoint<>& entrypoint,
+                                             const ModuleValues& initial_params
+
+    ) const
     {
         auto a = initial_params[0];
         auto b = initial_params[1];
 
         const auto loc_deriv_outer = a * b * std::cos(b * y_0);
-        const auto loc_derivs = LocalDerivatives{ static_cast<float>(loc_derivs_inner[0] * loc_deriv_outer),
-                                                  static_cast<float>(loc_derivs_inner[1] * loc_deriv_outer) };
-
-        const auto label_base = static_cast<int>(idx * get_num_params());
-        const auto glob_derivs = GlobalLabeledDerivatives{ { label_base + 1, std::sin(b * y_0) },
-                                                           { label_base + 2, y_0 * a * std::cos(b * y_0) } };
-
-        // FIXME: DRY violation, put formula to centralized funciton
+        const auto label_base = static_cast<int>(module_idx * get_num_params());
+        // FIXME: DRY violation, put formula to centralized function
         const auto y_model = a * sin(b * y_0);
         const auto residue = static_cast<float>(y_meas - y_model);
+        entrypoint.reset();
 
-        return MilleDataPoint{ .locals = loc_derivs, .globals = glob_derivs, .measurement = residue, .sigma = 0.1F };
+        entrypoint.reserve_locals(2)
+            .reserve_globals(2)
+            .add_local(loc_derivs_inner[0] * loc_deriv_outer)
+            .add_local(loc_derivs_inner[1] * loc_deriv_outer)
+            .add_global(label_base + 1, std::sin(b * y_0))
+            .add_global(label_base + 2, y_0 * a * std::cos(b * y_0))
+            .set_measurement(residue, 0.1F);
     };
 } // namespace mps

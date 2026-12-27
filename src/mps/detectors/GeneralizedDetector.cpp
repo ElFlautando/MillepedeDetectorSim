@@ -1,21 +1,14 @@
 #include "GeneralizedDetector.hpp"
 #include "mps/utils/CommonAlias.hpp"
 #include "mps/utils/RandomGenerator.hpp"
-
-#include <cstddef>
-#include <print>
-#include <ranges>
-#include <utility>
-#include <vector>
-
-#ifdef HAS_CLI
-#include "mps/utils/RandomGenerator.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <fmt/base.h>
 #include <fmt/ranges.h>
 #include <ranges>
-#endif
+#include <utility>
+#include <vector>
 
 namespace mps
 {
@@ -96,26 +89,23 @@ namespace mps
                                               double y_0,
                                               size_t module_idx,
                                               const LocalDerivatives& loc_derivs_inner,
-                                              MilleDataPoint& entrypoint,
+                                              centipede::EntryPoint<>& entrypoint,
                                               const PerParamModuleValue& pars,
                                               double sigma) const
 
     {
-        entrypoint.clear();
+        entrypoint.reset();
         auto label_base = static_cast<int>(module_idx * get_num_params());
 
         const static auto x_err = module_width_ / std::sqrt(12);
 
-        entrypoint.locals.emplace_back(loc_derivs_inner[0] * -1);
-        entrypoint.locals.emplace_back(loc_derivs_inner[1] * -1);
-        entrypoint.local_errs.emplace_back(x_err);
-        entrypoint.local_errs.emplace_back(0.F);
-        entrypoint.globals.emplace_back(label_base + 1, static_cast<float>(y_meas));
-        entrypoint.globals.emplace_back(label_base + 2, -1.0);
-        entrypoint.global_errs.emplace_back(label_base + 1, sigma);
-        entrypoint.global_errs.emplace_back(label_base + 2, 0.);
-        entrypoint.measurement = static_cast<float>(-(y_meas - y_response(module_idx, y_0, pars)));
-        entrypoint.sigma = static_cast<float>(sigma);
+        entrypoint.reserve_locals(2)
+            .reserve_globals(2)
+            .add_local(loc_derivs_inner[0] * -1, x_err)
+            .add_local(loc_derivs_inner[1] * -1, 0.F)
+            .add_global(label_base + 1, y_meas, sigma)
+            .add_global(label_base + 2, -1.0, 0.)
+            .set_measurement(-(y_meas - y_response(module_idx, y_0, pars)), sigma);
     };
 
     auto GeneralizedDetector::get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) -> double

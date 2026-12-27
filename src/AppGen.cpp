@@ -173,8 +173,7 @@ int main(int argc, char** argv)
                     }
 
                     auto det_metadata =
-                        mps::Detector::Metadata{ .name = detector_name,
-                                                 .param_names = mps::DetectorUtils::get_param_names(spec) };
+                        mps::Detector::Metadata{ .name = detector_name, .param_names = spec.parameter_names };
                     detector.set_metadata(std::move(det_metadata));
                     const auto det_name = detector.get_name();
 
@@ -186,7 +185,9 @@ int main(int argc, char** argv)
 
                     // Save initial parameters
                     auto init_param_pair = mps::InitParamGen::get_initial_parameters(
-                        detector, detector_config.mille_config.fixed_parameters, detector_config.init_sigma);
+                        std::pair{ detector.get_params_vec_ref(), detector.get_stddev_vec_ref() },
+                        detector_config.mille_config.fixed_parameters,
+                        detector_config.init_sigma);
 
                     const auto init_param_data =
                         mps::ParamDataIO::transform_to_param_data(init_param_pair, detector.get_param_names());

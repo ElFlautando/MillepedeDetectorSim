@@ -1,15 +1,10 @@
 #include "mps/json/RuntimeStructs.hpp"
 #include "mps/utils/CommonAlias.hpp"
 #include <format>
+#include <ranges>
 #include <span>
 #include <string>
 #include <vector>
-
-#ifdef HAS_CLI
-#include <algorithm>
-#include <iterator>
-#include <ranges>
-#endif
 
 namespace mps
 {
@@ -37,21 +32,11 @@ namespace mps
 
     auto ParamDataIO::transform_to_param_module_pair(const ParamData& param_data) -> PerParamModulePair
     {
-        auto param_vals = PerParamModuleValue{};
-        auto stddev_vals = PerParamModuleValue{};
 
-        param_vals.reserve(param_data.size() / 2);
-        stddev_vals.reserve(param_data.size() / 2);
+        auto param_vals = param_data | std::views::stride(2) | std::ranges::to<PerParamModuleValue>();
 
-        std::ranges::transform(param_data | std::views::stride(2),
-                               std::back_inserter(param_vals),
-                               [](const NamedVariable<ModuleValues>& param_values_per_module)
-                               { return param_values_per_module.second; });
-
-        std::ranges::transform(param_data | std::views::drop(1) | std::views::stride(2),
-                               std::back_inserter(stddev_vals),
-                               [](const NamedVariable<ModuleValues>& stddevs_per_module)
-                               { return stddevs_per_module.second; });
+        auto stddev_vals =
+            param_data | std::views::drop(1) | std::views::stride(2) | std::ranges::to<PerParamModuleValue>();
 
         return { param_vals, stddev_vals };
     }

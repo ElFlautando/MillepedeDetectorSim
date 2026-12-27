@@ -1,19 +1,14 @@
 #pragma once
 
+#include "mps/detector_utils/DetectorTypes.hpp"
 #include "mps/json/ConfigStructure.hpp"
 #include "mps/json/RuntimeStructs.hpp"
 #include "mps/utils/CommonAlias.hpp"
-
 #include <cassert>
 #include <cstddef>
 #include <string>
 #include <string_view>
 #include <vector>
-
-#ifdef HAS_CLI
-#include "mps/detector_utils/DetectorTypes.hpp"
-#include <span>
-#endif
 
 constexpr auto DEFAULT_NUM_MODULES = 10;
 constexpr auto DEFAULT_NUM_PARAMS = 0;

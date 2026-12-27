@@ -1,50 +1,33 @@
 #include "mps/detectors/Detector.hpp"
+#include "mps/detector_utils/DetectorTypes.hpp"
 #include "mps/json/ConfigStructure.hpp"
 #include "mps/json/RuntimeStructs.hpp"
 #include "mps/utils/CommonAlias.hpp"
 #include "mps/utils/RandomGenerator.hpp"
-
 #include <algorithm>
 #include <cstddef>
 #include <format>
+#include <magic_enum/magic_enum.hpp>
+#include <ranges>
 #include <stdexcept>
 #include <utility>
 #include <vector>
-
-#ifdef HAS_CLI
-#include "mps/detector_utils/DetectorTypes.hpp"
-#include <magic_enum/magic_enum.hpp>
-#endif
 
 namespace mps
 {
     Detector::Detector(const DetectorSpec& spec, size_t num_params)
         : num_modules_{ spec.num_modules }
         , num_params_{ num_params }
-#ifdef HAS_CLI
         , detector_type_{ magic_enum::enum_cast<DetectorType>(spec.type).value() }
-#endif
     {
     }
 
-#ifdef HAS_CLI
     Detector::Detector(const DetectorSpec& spec, const ParamData& state, size_t num_params)
         : Detector{ spec, num_params }
     {
-        params_vec_.reserve(num_modules_);
-        stddev_vec_.reserve(num_modules_);
-        // TODO : use transform_to_param_module_pair() here from ParamDataIO
-        std::ranges::transform(state | std::views::stride(2),
-                               std::back_inserter(params_vec_),
-                               [](const NamedVariable<ModuleValues>& param_values_per_module)
-                               { return param_values_per_module.second; });
-
-        std::ranges::transform(state | std::views::drop(1) | std::views::stride(2),
-                               std::back_inserter(stddev_vec_),
-                               [](const NamedVariable<ModuleValues>& stddevs_per_module)
-                               { return stddevs_per_module.second; });
+        params_vec_ = state | std::views::stride(2) | std::ranges::to<PerParamModuleValue>();
+        stddev_vec_ = state | std::views::drop(1) | std::views::stride(2) | std::ranges::to<PerParamModuleValue>();
     };
-#endif
 
     auto Detector::init(const std::map<std::string, MinMaxPair>& param_ranges,
                         const std::map<std::string, double>& stddevs) -> void
