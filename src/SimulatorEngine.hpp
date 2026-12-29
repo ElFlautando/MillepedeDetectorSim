@@ -33,7 +33,7 @@ namespace centipede::test
             std::map<std::string, std::vector<double>> true_pars;
         };
 
-        explicit Generator(const Config& config)
+        explicit Generator(const Config& config, const mps::MPSConfig& mps_config)
             : config_{ config }
         {
             switch (config.output_format)
@@ -42,8 +42,25 @@ namespace centipede::test
                 case proto:
                 {
                     const auto filename = std::format("{}.proto", config.output_data_filename);
+                    const auto n_global_pars =
+                        mps_config.detector.spec.num_modules * mps_config.detector.spec.parameter_names.size();
                     spdlog::info("Set up proto writer with output file {:?}", filename);
-                    binary_writer_.emplace<writer::Proto>(writer::Proto::Config{ .out_filename = filename });
+                    auto fixed_parameter = std::vector<uint64_t>{};
+                    for (const auto& [idx, par] :
+                         std::views::zip(std::views::iota(0UZ), mps_config.detector.mille_config.fixed_parameters))
+                    {
+                        std::ranges::copy(
+                            par.second |
+                                std::views::transform([idx, &mps_config](auto p_idx) -> std::uint64_t
+                                                      { return idx * mps_config.detector.spec.num_modules + p_idx; }),
+                            std::back_inserter(fixed_parameter));
+                    }
+
+                    binary_writer_.emplace<writer::Proto>(writer::Proto::Config{
+                        .out_filename = filename,
+                        .num_of_globals = n_global_pars,
+                        .fixed_global_ids = fixed_parameter,
+                    });
                     break;
                 }
                 case binary:

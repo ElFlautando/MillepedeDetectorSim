@@ -92,8 +92,8 @@ namespace mps
                     detector.get_local_fit_y(y_meas, DataUtils::get_module_params(param_init_vals, module_idx)));
             }
 
-            auto fitter = Fitter{};
-            return fitter.fit(fit_data.x_values, fit_data.x_errs, fit_data.y_values, fit_data.y_errs);
+            // auto fitter = Fitter{};
+            return mps::Fitter::fit(fit_data.x_values, fit_data.x_errs, fit_data.y_values, fit_data.y_errs);
         }
 
         static auto get_init_local_param(const DetectorConcept auto& detector,

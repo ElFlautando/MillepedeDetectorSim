@@ -55,18 +55,23 @@ auto main(int argc, char** argv) -> int
     config.detector.spec.parameter_ranges["b"] = MinMaxPair{ .min = 1., .max = 1.5 };
     config.detector.spec.stddevs["a"] = 0.0;
     config.detector.spec.stddevs["b"] = 0.0;
-    config.detector.mille_config.fixed_parameters.at("a") = std::vector{ 0uz, 20uz };
-    config.detector.mille_config.fixed_parameters.at("b") = std::vector<std::size_t>{ 0uz, 20uz };
+    // config.detector.mille_config.fixed_parameters.at("a") = std::vector{ 0uz, 20uz };
+    // config.detector.mille_config.fixed_parameters.at("b") = std::vector<std::size_t>{ 0uz, 20uz };
+    config.detector.mille_config.fixed_parameters = {
+        { "a", std::vector{ 0UZ, 20UZ } },
+        { "b", std::vector{ 0UZ, 20UZ } },
+    };
 
     auto mps = mps::MPS<mps::DetectorType::generalized>{ config };
     mps.init();
 
     auto generator = centipede::test::Generator{ {
-        .output_format = output_format,
-        .par_filename = par_filename,
-        .output_data_filename = output_data_filename,
-        .n_events = n_events,
-    } };
+                                                     .output_format = output_format,
+                                                     .par_filename = par_filename,
+                                                     .output_data_filename = output_data_filename,
+                                                     .n_events = n_events,
+                                                 },
+                                                 config };
 
     [[maybe_unused]] auto is_ok = generator.init(mps);
 
