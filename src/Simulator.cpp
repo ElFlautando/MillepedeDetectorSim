@@ -1,12 +1,13 @@
 #include "CLI/CLI.hpp"
 #include "SimulatorEngine.hpp"
+#include "mps/MPS.hpp"
+#include "mps/detector_utils/DetectorTypes.hpp"
+#include "mps/json/JsonIO.hpp"
+#include "mps/utils/CommonAlias.hpp"
 #include <centipede/centipede.hpp>
 #include <cstdlib>
 #include <format>
 #include <magic_enum/magic_enum.hpp>
-#include <mps/MPS.hpp>
-#include <mps/detector_utils/DetectorTypes.hpp>
-#include <mps/utils/CommonAlias.hpp>
 #include <spdlog/common.h>
 #include <spdlog/spdlog.h>
 #include <string_view>
@@ -23,6 +24,9 @@ auto main(int argc, char** argv) -> int
     auto n_events = 1000UZ;
     auto log_level_str = std::string{ "info" };
     auto output_format_str = std::string{ "proto" };
+    auto config_path = std::string{ "conf.json" };
+
+    auto dump_config_callback = [&config_path](const std::string& filename) { config_path = filename; };
 
     app.add_option("-n, --n-events", n_events, "Set the number of events")->capture_default_str();
 
@@ -32,12 +36,21 @@ auto main(int argc, char** argv) -> int
 
     app.add_option("--output-format",
                    output_format_str,
-                   std::format("Set the output format: {}", magic_enum::enum_names<centipede::common::IO>()));
+                   std::format("Set the output format: {}", magic_enum::enum_names<mps::FileType>()));
+    app.add_option(
+           "-c , --config", config_path, "Set path for config file. If it does not exist an example will be generated")
+        ->capture_default_str();
+
+    auto* opt_create_default = app.add_option_function<std::string>(
+                                      "--dump-config", dump_config_callback, "Dump default configuration to the file")
+                                   ->default_val(config_path)
+                                   ->run_callback_for_default()
+                                   ->expected(0, 1);
 
     CLI11_PARSE(app, argc, argv);
 
     const auto log_level = magic_enum::enum_cast<spdlog::level::level_enum>(log_level_str);
-    const auto output_format = magic_enum::enum_cast<centipede::common::IO>(output_format_str).value();
+    const auto output_format = magic_enum::enum_cast<mps::FileType>(output_format_str).value();
 
     if (not log_level)
     {
@@ -62,16 +75,39 @@ auto main(int argc, char** argv) -> int
         { "b", std::vector{ 0UZ, 20UZ } },
     };
 
-    auto mps = mps::MPS<mps::DetectorType::generalized>{ config };
+    if (opt_create_default->count() > 0)
+    {
+        spdlog::info("Creating default configuration file: {}", config_path);
+        mps::JsonIO::write_file(config_path, config);
+        return EXIT_SUCCESS;
+    }
+
+    if (not std::filesystem::exists(config_path))
+    {
+        spdlog::critical("Config file {:?} does not exist!", config_path);
+    }
+
+    auto err_str = mps::JsonIO::get_to_data(config, config_path);
+    if (not err_str.empty())
+    {
+        spdlog::critical("Error occurred when parsing config file {:?}: {}", config_path, err_str);
+        return EXIT_FAILURE;
+    }
+
+    auto detector_type = config.detector.spec.type;
+
+
+
+    auto mps = mps::MPS<mps::DetectorType::linear>{ config };
     mps.init();
 
-    auto generator = centipede::test::Generator{ {
-                                                     .output_format = output_format,
-                                                     .par_filename = par_filename,
-                                                     .output_data_filename = output_data_filename,
-                                                     .n_events = n_events,
-                                                 },
-                                                 config };
+    auto generator = mps::Generator{ {
+                                         .output_format = output_format,
+                                         .par_filename = par_filename,
+                                         .output_data_filename = output_data_filename,
+                                         .n_events = n_events,
+                                     },
+                                     config };
 
     [[maybe_unused]] auto is_ok = generator.init(mps);
 

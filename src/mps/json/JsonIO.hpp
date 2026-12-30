@@ -27,6 +27,17 @@ namespace mps
         template <typename T>
         static auto write_file(std::string_view json_path, const T& json) -> void;
 
+        static auto get_to_data(auto& data, const std::string_view json_path) -> std::string
+        {
+            auto json_str = read_file(json_path);
+            auto err = glz::read_json(data, json_str);
+            if (err)
+            {
+                return std::format("{}", glz::format_error(err, json_str));
+            }
+            return {};
+        }
+
       private:
         [[nodiscard]] static auto read_file(std::string_view json_path) -> std::string;
         static auto print_error(glz::error_ctx err, std::string_view buffer, std::string_view path) -> void;

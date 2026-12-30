@@ -31,7 +31,8 @@ namespace mps
         float error{ 0.F };
     };
 
-    using ParamData = std::vector<NamedVariable<ModuleValues>>;
+    // using ParamData = std::vector<NamedVariable<ModuleValues>>;
+    using ParamData = std::map<std::string, ModuleValues>;
 
     struct ParamDataCollection
     {

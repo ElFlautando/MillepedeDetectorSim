@@ -91,7 +91,6 @@ namespace mps
                                               double sigma) const
     {
         entrypoint.reset();
-        auto label_base = static_cast<int>(module_data.module_id * get_num_params());
 
         const static auto x_err = module_width_ / std::sqrt(12);
 
@@ -99,10 +98,23 @@ namespace mps
             .reserve_globals(2)
             .add_local(module_data.x * -1, x_err)
             .add_local(-1, 0.F)
-            .add_global(label_base + 1, module_data.y, sigma)
-            .add_global(label_base + 2, -1.0, 0.)
+            .add_global(get_global_idx("a", module_data.module_id), module_data.y, sigma)
+            .add_global(get_global_idx("b", module_data.module_id), -1.0, 0.)
             .set_measurement(-module_data.y, sigma);
     };
+
+    auto GeneralizedDetector::get_global_idx(std::string_view par_name, std::size_t module_id) const -> std::size_t
+    {
+        if (par_name == "a")
+        {
+            return (module_id * get_num_params()) + 1;
+        }
+        if (par_name == "b")
+        {
+            return (module_id * get_num_params()) + 2;
+        }
+        throw std::runtime_error(std::format("Unrecognized parameter name {:?} for linear model", par_name));
+    }
 
     auto GeneralizedDetector::get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) -> double
     {

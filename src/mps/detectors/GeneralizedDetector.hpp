@@ -13,10 +13,11 @@ namespace mps
     namespace GeneralizedDetDefaults
     {
         constexpr auto DEFAULT_PARAM_STDDEV = 1.0;
-        constexpr auto DETECTOR_TYPE = DetectorType::generalized;
+        constexpr auto DETECTOR_TYPE = DetectorType::linear;
         constexpr auto NUM_PARAMS = 2;
     } // namespace GeneralizedDetDefaults
 
+    // TODO: Parameter names should be fixed for each modules
     class GeneralizedDetector : public Detector
     {
       public:
@@ -56,6 +57,8 @@ namespace mps
                              double sigma = 1.0) const;
 
         [[nodiscard]] static auto get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) -> double;
+
+        [[nodiscard]] auto get_global_idx(std::string_view par_name, std::size_t module_id) const -> std::size_t;
 
       private:
         double module_width_ = 0.;

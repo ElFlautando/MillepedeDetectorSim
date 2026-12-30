@@ -13,7 +13,7 @@
 #include <variant>
 #include <vector>
 
-namespace centipede::test
+namespace mps
 {
     class Generator
     {
@@ -21,7 +21,7 @@ namespace centipede::test
         struct Config
         {
             bool has_json_output = false;
-            common::IO output_format = common::IO::binary;
+            FileType output_format = FileType::binary;
             std::string_view par_filename;
             std::string_view output_data_filename;
             std::size_t n_events = 0;
@@ -29,7 +29,7 @@ namespace centipede::test
 
         struct Pars
         {
-            std::map<std::string, std::vector<double>> init_pars;
+            // std::map<std::string, std::vector<double>> init_pars;
             std::map<std::string, std::vector<double>> true_pars;
         };
 
@@ -38,7 +38,7 @@ namespace centipede::test
         {
             switch (config.output_format)
             {
-                using enum common::IO;
+                using enum FileType;
                 case proto:
                 {
                     const auto filename = std::format("{}.proto", config.output_data_filename);
@@ -56,7 +56,7 @@ namespace centipede::test
                             std::back_inserter(fixed_parameter));
                     }
 
-                    binary_writer_.emplace<writer::Proto>(writer::Proto::Config{
+                    binary_writer_.emplace<centipede::writer::Proto>(centipede::writer::Proto::Config{
                         .out_filename = filename,
                         .num_of_globals = n_global_pars,
                         .fixed_global_ids = fixed_parameter,
@@ -67,7 +67,8 @@ namespace centipede::test
                 {
                     const auto filename = std::format("{}.bin", config.output_data_filename);
                     spdlog::info("Set up binary writer with output file {:?}", filename);
-                    binary_writer_.emplace<writer::Binary>(writer::Binary::Config{ .out_filename = filename });
+                    binary_writer_.emplace<centipede::writer::Binary>(
+                        centipede::writer::Binary::Config{ .out_filename = filename });
                     break;
                 }
                 case none:
@@ -77,13 +78,13 @@ namespace centipede::test
             }
         }
 
-        auto init(auto& mps) -> VoidError
+        auto init(auto& mps) -> centipede::VoidError
         {
             pars_.true_pars = mps.get_true_pars_t();
-            pars_.init_pars = mps.get_init_pars_t();
+            // pars_.init_pars = mps.get_init_pars_t();
 
             auto is_ok = binary_writer_.visit(
-                []<typename T>(T& writer) -> VoidError
+                []<typename T>(T& writer) -> centipede::VoidError
                 {
                     if constexpr (not std::same_as<T, std::monostate>)
                     {
@@ -123,7 +124,7 @@ namespace centipede::test
                 {
                     // [[maybe_unused]] auto is_ok = binary_writer_.add_entrypoint(entry_point_input);
                     [[maybe_unused]] auto is_ok = binary_writer_.visit(
-                        [&entry_point_input]<typename T>(T& writer) -> VoidError
+                        [&entry_point_input]<typename T>(T& writer) -> centipede::VoidError
                         {
                             if constexpr (not std::same_as<T, std::monostate>)
                             {
@@ -136,7 +137,7 @@ namespace centipede::test
             }
 
             [[maybe_unused]] auto is_ok = binary_writer_.visit(
-                []<typename T>(T& writer) -> ResultError<std::size_t>
+                []<typename T>(T& writer) -> centipede::ResultError<std::size_t>
                 {
                     if constexpr (not std::same_as<T, std::monostate>)
                     {
@@ -155,21 +156,22 @@ namespace centipede::test
             {
                 generate_entry(mps, entry_point_input, config, [](const centipede::EntryPoint<>&) -> void {});
             }
-            save_pars_to_file(pars_, config_.par_filename);
+            // save_pars_to_file(pars_, config_.par_filename);
+            save_pars_to_file(mps.create_true_t_global_idx_map(), config_.par_filename);
         }
 
       private:
         Config config_;
         Pars pars_;
-        using OutputTypes = std::variant<std::monostate, writer::Binary, writer::Proto>;
+        using OutputTypes = std::variant<std::monostate, centipede::writer::Binary, centipede::writer::Proto>;
         OutputTypes binary_writer_;
 
         template <typename T>
         void save_pars_to_file(const T& data, std::string_view filename)
         {
             [[maybe_unused]] auto has_error =
-                glz::write_file_json<glz::opts{ .minified = true }>(data, filename, std::string{});
+                glz::write_file_json<glz::opts{ .prettify = true }>(data, filename, std::string{});
         }
     };
 
-} // namespace centipede::test
+} // namespace mps

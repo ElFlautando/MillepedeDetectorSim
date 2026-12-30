@@ -19,7 +19,7 @@ namespace mps::DetectorFactory
         {
             case DetectorType::simple:
                 return DetectorVariant{ SimpleDetector{ spec } };
-            case DetectorType::generalized:
+            case DetectorType::linear:
                 return GeneralizedDetector{ spec };
             case DetectorType::sinusoidal:
                 [[fallthrough]];
@@ -40,8 +40,8 @@ namespace mps::DetectorFactory
         switch (type)
         {
             case DetectorType::simple:
-                return DetectorVariant{ SimpleDetector{ spec, state } };
-            case DetectorType::generalized:
+                return SimpleDetector{ spec, state };
+            case DetectorType::linear:
                 return GeneralizedDetector{ spec, state };
             case DetectorType::sinusoidal:
                 [[fallthrough]];

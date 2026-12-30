@@ -70,6 +70,11 @@ namespace mps
             return convert_sim_data_to_mille_point(data_buffer_, local_fits_, entry_buffer_, pars);
         }
 
+        auto create_true_t_global_idx_map() -> auto
+        {
+            return detector_->create_transformed_true_map();
+        }
+
         auto get_true_pars() const -> const auto&
         {
             return detector_->get_params_vec_ref();

@@ -4,7 +4,7 @@ auto main() -> int
 {
     const auto config = mps::MPSConfig{};
 
-    auto mps = mps::MPS<mps::DetectorType::generalized>{ config };
+    auto mps = mps::MPS<mps::DetectorType::linear>{ config };
     mps.init();
 
     const auto& true_pars_t = mps.get_true_pars_t();

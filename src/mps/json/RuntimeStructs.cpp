@@ -4,7 +4,6 @@
 #include <ranges>
 #include <span>
 #include <string>
-#include <vector>
 
 namespace mps
 {
@@ -16,14 +15,13 @@ namespace mps
 
         for (const auto& param_name : param_names)
         {
-            param_data.emplace_back(param_name, param_values.at(param_name));
-            param_data.emplace_back(std::format("{}_err", param_name), stddev_values.at(param_name));
+            param_data[param_name] = param_values.at(param_name);
+            param_data[std::format("{}_err", param_name)] = stddev_values.at(param_name);
         }
 
         return param_data;
     }
 
-#ifdef HAS_CLI
     auto ParamDataIO::transform_to_param_data(const PerParamModulePair& params_stddevs_pair,
                                               std::span<const std::string> param_names) -> ParamData
     {
@@ -40,6 +38,5 @@ namespace mps
 
         return { param_vals, stddev_vals };
     }
-#endif
 
 } // namespace mps

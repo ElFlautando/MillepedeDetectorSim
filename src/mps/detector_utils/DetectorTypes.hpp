@@ -11,7 +11,7 @@ namespace mps
     enum class DetectorType : std::uint8_t
     {
         simple,
-        generalized,
+        linear,
         sinusoidal,
         exponential,
         quadratic,
@@ -29,7 +29,7 @@ namespace mps
     };
 
     template <>
-    struct DetectorClassOf<DetectorType::generalized>
+    struct DetectorClassOf<DetectorType::linear>
     {
         using type = GeneralizedDetector;
     };

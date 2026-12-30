@@ -6,6 +6,7 @@
 #include "mps/utils/CommonAlias.hpp"
 #include <cassert>
 #include <cstddef>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -115,6 +116,41 @@ namespace mps
         auto set_module_spacing(auto module_spacing) -> void
         {
             module_spacing_ = module_spacing;
+        }
+
+        // NOTE: Should override this function from derived detectors.
+        static auto get_global_idx(std::string_view /*par_name*/, std::size_t /*module_id*/) -> std::size_t
+        {
+            return 0;
+        }
+
+        auto create_transformed_true_map(this auto&& self) -> auto
+        {
+            using ParIdx = std::size_t;
+            using ParValue = std::array<double, 2>;
+            using ParEntry = std::pair<ParIdx, ParValue>;
+            using ParMap = std::map<ParIdx, ParValue>;
+            const auto [pars, par_errs] = self.get_transformed_parameters();
+            return pars |
+                   std::views::transform(
+                       [&par_errs, &self](const auto& name_values) -> auto
+                       {
+                           const auto& [name, values] = name_values;
+                           const auto& errs = par_errs.at(name);
+                           return std::views::zip_transform(
+                                      [&self, &name](auto par_idx, auto value, auto err) -> auto
+                                      {
+                                          return ParEntry{
+                                              self.get_global_idx(name, par_idx),
+                                              ParValue{ value, err },
+                                          };
+                                      },
+                                      std::views::iota(0UZ),
+                                      values,
+                                      errs) |
+                                  std::ranges::to<std::vector<ParEntry>>();
+                       }) |
+                   std::views::join | std::ranges::to<ParMap>();
         }
 
       private:

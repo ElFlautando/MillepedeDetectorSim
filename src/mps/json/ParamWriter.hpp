@@ -1,10 +1,7 @@
 #pragma once
 
 #include "mps/json/RuntimeStructs.hpp"
-#include "mps/utils/CommonAlias.hpp"
-
 #include <string_view>
-#include <vector>
 
 namespace mps
 {
@@ -12,7 +9,7 @@ namespace mps
     {
       public:
         ParamWriter() = default;
-        void append_data(std::string_view data_name, const std::vector<NamedVariable<ModuleValues>>& data);
+        void append_data(std::string_view data_name, const ParamData& data);
         void write(std::string_view file_path) const;
 
       private:
