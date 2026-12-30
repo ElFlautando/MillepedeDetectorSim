@@ -1,4 +1,5 @@
 #include "GeneralizedDetector.hpp"
+#include "mps/data/EventData.hpp"
 #include "mps/utils/CommonAlias.hpp"
 #include "mps/utils/RandomGenerator.hpp"
 #include <algorithm>
@@ -85,27 +86,22 @@ namespace mps
         return get_transformed_parameters(params_stddev_pair);
     }
 
-    void GeneralizedDetector::get_mille_point(double y_meas,
-                                              double y_0,
-                                              size_t module_idx,
-                                              const LocalDerivatives& loc_derivs_inner,
+    void GeneralizedDetector::get_mille_point(const ModuleData& module_data,
                                               centipede::EntryPoint<>& entrypoint,
-                                              const PerParamModuleValue& pars,
                                               double sigma) const
-
     {
         entrypoint.reset();
-        auto label_base = static_cast<int>(module_idx * get_num_params());
+        auto label_base = static_cast<int>(module_data.module_id * get_num_params());
 
         const static auto x_err = module_width_ / std::sqrt(12);
 
         entrypoint.reserve_locals(2)
             .reserve_globals(2)
-            .add_local(loc_derivs_inner[0] * -1, x_err)
-            .add_local(loc_derivs_inner[1] * -1, 0.F)
-            .add_global(label_base + 1, y_meas, sigma)
+            .add_local(module_data.x * -1, x_err)
+            .add_local(-1, 0.F)
+            .add_global(label_base + 1, module_data.y, sigma)
             .add_global(label_base + 2, -1.0, 0.)
-            .set_measurement(-(y_meas - y_response(module_idx, y_0, pars)), sigma);
+            .set_measurement(-module_data.y, sigma);
     };
 
     auto GeneralizedDetector::get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) -> double

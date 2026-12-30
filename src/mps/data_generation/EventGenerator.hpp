@@ -21,12 +21,8 @@ namespace mps::EventGenerator
 
         const auto num_modules = detector.get_num_modules();
 
-        data.x.clear();
-        data.y.clear();
-        data.module_id.clear();
-        data.x.reserve(num_modules);
-        data.y.reserve(num_modules);
-        data.module_id.reserve(num_modules);
+        data.points.clear();
+        data.points.reserve(num_modules);
 
         data.theta = theta_offset + M_PI_2;
 
@@ -50,9 +46,7 @@ namespace mps::EventGenerator
             // Save data point only if it event was captured inside detector
             if ((-module_height <= y_real) && (y_real <= module_height))
             {
-                data.y.push_back(y_meas);
-                data.x.push_back(detector.get_module_position(module_idx));
-                data.module_id.push_back(module_idx);
+                data.points.emplace_back(detector.get_module_position(module_idx), y_meas, module_idx);
             }
         }
         return true;

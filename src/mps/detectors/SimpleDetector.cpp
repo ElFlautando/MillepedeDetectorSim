@@ -11,20 +11,16 @@ namespace mps
         return y_real + b_val;
     }
 
-    void SimpleDetector::get_mille_point(double y_meas,
-                                         [[maybe_unused]] double y_0,
-                                         size_t module_idx,
-                                         const LocalDerivatives& loc_derivs_inner,
+    void SimpleDetector::get_mille_point(const ModuleData& module_data,
                                          centipede::EntryPoint<>& entrypoint,
                                          [[maybe_unused]] double sigma) const
     {
         entrypoint.reset();
-        entrypoint.set_locals(loc_derivs_inner);
-        auto label_base = static_cast<int>(module_idx * get_num_params());
+        entrypoint.set_locals(module_data.x, 1.F);
+        auto label_base = static_cast<int>(module_data.module_id * get_num_params());
         entrypoint.add_global(label_base + 1, 1.0F);
 
-        entrypoint.set_measurement(
-            centipede::ValueErrorF{ static_cast<float>(y_meas - y_response(module_idx, y_0)), 0.1F });
+        entrypoint.set_measurement(centipede::ValueErrorF{ static_cast<float>(module_data.y), 0.1F });
     };
 
     auto SimpleDetector::get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) const -> double

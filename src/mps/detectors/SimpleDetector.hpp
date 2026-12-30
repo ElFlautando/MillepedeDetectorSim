@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mps/data/EventData.hpp"
 #include "mps/detector_utils/DetectorTypes.hpp"
 #include "mps/detectors/Detector.hpp"
 #include "mps/json/ConfigStructure.hpp"
@@ -41,10 +42,7 @@ namespace mps
         [[nodiscard]] auto y_response(size_t module_idx, double y_real) const -> double;
         [[nodiscard]] auto y_response_smeared(size_t module_idx, double y_real) const -> double;
 
-        void get_mille_point(double y_meas,
-                             double y_0,
-                             size_t module_idx,
-                             const LocalDerivatives& loc_derivs_inner,
+        void get_mille_point(const ModuleData& module_data,
                              centipede::EntryPoint<>& entrypoint,
                              double sigma = 1.0) const;
 

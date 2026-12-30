@@ -147,7 +147,7 @@ namespace mps
             local_fits.clear();
             const auto& config = config_->detector.mille_config;
             const auto& detector = *detector_;
-            if (evt.x.size() < static_cast<size_t>(config.min_hit_filter))
+            if (evt.size() < static_cast<size_t>(config.min_hit_filter))
             {
                 return {};
             }
@@ -164,22 +164,20 @@ namespace mps
             const auto m_0 = static_cast<float>(loc_fit_res.slope);
             // const auto sigma = std::abs(detector.get_module_width() * m_0);
             const auto sigma = 0.;
-            const auto n_points = evt.module_id.size();
+            const auto n_points = evt.size();
             auto entry_span = get_view_of(n_points, entrypoints);
 
-            for (auto [module_idx, x_meas, y_meas, entrypoint] :
-                 std::ranges::views::zip(evt.module_id, evt.x, evt.y, entry_span))
+            for (auto [module_data, entrypoint] : std::ranges::views::zip(evt.points, entry_span))
             {
-                const auto y_0 = (m_0 * x_meas) + loc_fit_res.offset;
+                // const auto y_0 = (m_0 * x_meas) + loc_fit_res.offset;
 
                 // const auto full_sigma =
                 //     std::sqrt(sigma * sigma + loc_fit_res.slope_err * y_0 * loc_fit_res.slope_err * y_0 +
                 //               loc_fit_res.offset_err * loc_fit_res.offset_err);
                 const auto full_sigma = sigma;
-                auto loc_derivs_inner = { static_cast<float>(x_meas), 1.0F }; // slope, offset
+                // auto loc_derivs_inner = { static_cast<float>(x_meas), 1.0F }; // slope, offset
 
-                detector.get_mille_point(
-                    y_meas, y_0, module_idx, loc_derivs_inner, entrypoint, get_init_pars(), full_sigma);
+                detector.get_mille_point(module_data, entrypoint, full_sigma);
             }
             return entry_span;
         }

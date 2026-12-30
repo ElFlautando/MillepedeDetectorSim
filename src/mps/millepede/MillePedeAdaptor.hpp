@@ -73,24 +73,24 @@ namespace mps
                                          const auto& event,
                                          const PerParamModuleValue& param_init_vals) -> std::optional<Fitter::Result>
         {
-            const auto num_meas = event.x.size();
+            const auto num_meas = event.size();
 
             // TODO : dont need to recalculate this every time
             fit_data.clear();
-            fit_data.x_errs.resize(num_meas);
-            fit_data.y_errs.resize(num_meas);
-            std::ranges::fill(fit_data.x_errs, detector.get_module_width());
-            std::ranges::fill(fit_data.x_errs, SIGMA);
+            fit_data.x_errs.resize(num_meas, detector.get_module_width());
+            fit_data.y_errs.resize(num_meas, SIGMA);
 
-            std::ranges::copy(event.x, std::back_inserter(fit_data.x_values));
+            fit_data.x_values.reserve(num_meas);
             fit_data.y_values.reserve(num_meas);
 
-            for (const auto& [meas_idx, y_meas] : std::views::zip(std::views::iota(0), event.y))
-            {
-                const auto module_idx = event.module_id[meas_idx];
-                fit_data.y_values.push_back(
-                    detector.get_local_fit_y(y_meas, DataUtils::get_module_params(param_init_vals, module_idx)));
-            }
+            std::ranges::transform(event.points, std::back_inserter(fit_data.x_values), &ModuleData::x);
+            std::ranges::transform(event.points,
+                                   std::back_inserter(fit_data.y_values),
+                                   [&detector, &param_init_vals](const auto& point) -> auto
+                                   {
+                                       return detector.get_local_fit_y(
+                                           point.y, DataUtils::get_module_params(param_init_vals, point.module_id));
+                                   });
 
             // auto fitter = Fitter{};
             return mps::Fitter::fit(fit_data.x_values, fit_data.x_errs, fit_data.y_values, fit_data.y_errs);
@@ -156,7 +156,7 @@ namespace mps
             const auto evt = evt_data(evt_idx);
 
             // Skip tracks with less than min_samplesize datapoints
-            if (evt.x.size() < static_cast<size_t>(config.min_hit_filter))
+            if (evt.size() < static_cast<size_t>(config.min_hit_filter))
             {
                 continue;
             }
@@ -175,22 +175,24 @@ namespace mps
             const auto variance = std::pow(detector.get_module_width() * m_0, 2);
 
             auto datapoint = centipede::EntryPoint{};
-            for (auto [module_idx, x_meas, y_meas] : std::ranges::views::zip(evt.module_id, evt.x, evt.y))
+            for (const auto& point : evt.points)
             {
-                const auto y_0 = m_0 * x_meas + loc_fit_res.offset;
+                // const auto y_0 = m_0 * point.x + loc_fit_res.offset;
 
-                const auto sigma = std::sqrt(variance + loc_fit_res.slope_err * x_meas * x_meas +
-                                             loc_fit_res.offset_err + +2 * x_meas * loc_fit_res.cov_var);
+                const auto sigma = std::sqrt(variance + loc_fit_res.slope_err * point.x * point.x +
+                                             loc_fit_res.offset_err + +2 * point.x * loc_fit_res.cov_var);
 
-                auto loc_derivs_inner = { static_cast<float>(x_meas), 1.0F };
+                // auto loc_derivs_inner = { static_cast<float>(point.x), 1.0F };
 
-                detector.get_mille_point(y_meas, y_0, module_idx, loc_derivs_inner, datapoint, sigma);
+                detector.get_mille_point(point, datapoint, sigma);
+                // detector.get_mille_point(y_meas, y_0, module_idx, loc_derivs_inner, datapoint, sigma);
 
                 if (hist_writer)
                 {
                     hist_writer->fill("r_meas_hist", datapoint.get_measurement().value);
                     hist_writer->fill("chi_hist", loc_fit_res.chi2);
-                    hist_writer->fill("r_meas_mods", static_cast<float>(module_idx), datapoint.get_measurement().value);
+                    hist_writer->fill(
+                        "r_meas_mods", static_cast<float>(point.module_id), datapoint.get_measurement().value);
                 }
 
                 [[maybe_unused]] auto is_ok = mille_writer.add_entrypoint(datapoint);

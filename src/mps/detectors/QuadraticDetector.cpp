@@ -3,6 +3,7 @@
 
 #include "mps/utils/RandomGenerator.hpp"
 #include <cstddef>
+#include <print>
 
 // NOLINTBEGIN (cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 namespace mps
@@ -31,32 +32,29 @@ namespace mps
         return (a_val * a_val * y_real) + (b_val * y_real) + c_val;
     }
 
-    void QuadraticDetector::get_mille_point(double y_meas,
-                                            [[maybe_unused]] double y_0,
-                                            size_t module_idx,
-                                            const LocalDerivatives& loc_derivs_inner,
+    void QuadraticDetector::get_mille_point(const ModuleData& module_data,
                                             centipede::EntryPoint<>& entrypoint,
                                             [[maybe_unused]] double sigma) const
     {
         entrypoint.reset();
-        const auto a_0 = get_params_vec_ref(0)[module_idx];
-        const auto b_0 = get_params_vec_ref(1)[module_idx];
+        const auto a_0 = get_params_vec_ref(0)[module_data.module_id];
+        const auto b_0 = get_params_vec_ref(1)[module_data.module_id];
 
         const auto loc_deriv_outer = (a_0 * a_0) + b_0;
 
         entrypoint.reserve_locals(2);
         entrypoint.reserve_globals(3);
 
-        entrypoint.add_local(static_cast<float>(loc_derivs_inner[0] * loc_deriv_outer));
-        entrypoint.add_local(static_cast<float>(loc_derivs_inner[1] * loc_deriv_outer));
+        entrypoint.add_local(static_cast<float>(module_data.x * loc_deriv_outer));
+        entrypoint.add_local(static_cast<float>(loc_deriv_outer));
 
-        const auto label_base = static_cast<int>(module_idx * get_num_params());
-        entrypoint.add_global(label_base + 1, 2 * a_0 * y_0);
-        entrypoint.add_global(label_base + 2, y_0);
-        entrypoint.add_global(label_base + 3, 1);
+        // const auto label_base = static_cast<int>(module_data.module_id * get_num_params());
+        std::println("WARN: quadratic model is not implemented");
+        // entrypoint.add_global(label_base + 1, 2 * a_0 * y_0);
+        // entrypoint.add_global(label_base + 2, y_0);
+        // entrypoint.add_global(label_base + 3, 1);
 
-        entrypoint.set_measurement(
-            centipede::ValueErrorF(static_cast<float>(y_meas - y_response(module_idx, y_0)), 0.1F));
+        entrypoint.set_measurement(centipede::ValueErrorF(static_cast<float>(module_data.y), 0.1F));
         // std::println("!!! r_meas: {}", r_meas);
     };
 

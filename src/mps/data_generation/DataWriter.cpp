@@ -11,7 +11,7 @@
 namespace mps
 {
     DataWriter::DataWriter(DataWriter&&) noexcept = default;
-    DataWriter& DataWriter::operator=(DataWriter&&) noexcept = default;
+    auto DataWriter::operator=(DataWriter&&) noexcept -> DataWriter& = default;
     DataWriter::~DataWriter() = default;
 
     DataWriter::DataWriter(std::string_view file_path, size_t num_datapoints)
@@ -20,11 +20,13 @@ namespace mps
         data_ = model_->MakeField<Data>("Events");
         writer_ = ROOT::RNTupleWriter::Recreate(std::move(model_), "data", file_path);
 
-        data_->x.reserve(num_datapoints);
-        data_->y.reserve(num_datapoints);
+        data_->points.reserve(num_datapoints);
     }
 
-    void DataWriter::write() { writer_->Fill(); }
+    void DataWriter::write()
+    {
+        writer_->Fill();
+    }
 
     auto DataWriter::get_event_ptr() -> Data&
     {
@@ -32,6 +34,6 @@ namespace mps
         {
             throw std::runtime_error("Failed to retrieve Data. Pointer is null");
         };
-        return *data_.get();
+        return *data_;
     };
 } // namespace mps
