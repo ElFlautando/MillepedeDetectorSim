@@ -1,13 +1,11 @@
 #pragma once
 
 #include "mps/data/EventData.hpp"
+#include "mps/data_generation/DataWriter.hpp"
 #include "mps/detectors/DetectorConcept.hpp"
+#include "mps/json/ConfigStructure.hpp"
 #include "mps/utils/RandomGenerator.hpp"
 #include <cmath>
-#ifdef HAS_CLI
-#include "mps/data_generation/DataWriter.hpp"
-#include "mps/json/ConfigStructure.hpp"
-#endif
 #include <ranges>
 
 namespace mps::EventGenerator
@@ -41,12 +39,17 @@ namespace mps::EventGenerator
         {
             const auto x_evt_pos = detector.x_response(module_idx);
             const auto y_real = (slope * x_evt_pos) + data.offset;
-            const auto y_meas = detector.y_response_smeared(module_idx, y_real);
+            const auto y_meas = detector.smear_meas(detector.y_response(module_idx, y_real));
 
             // Save data point only if it event was captured inside detector
             if ((-module_height <= y_real) && (y_real <= module_height))
             {
-                data.points.emplace_back(detector.get_module_position(module_idx), y_meas, module_idx);
+                auto& point = data.points.emplace_back();
+                point.x = detector.get_module_position(module_idx);
+                point.x_err = detector.get_module_width() / std::sqrt(12);
+                point.y = y_meas;
+                point.y_err = detector.get_module_meas_std();
+                point.module_id = module_idx;
             }
         }
         return true;

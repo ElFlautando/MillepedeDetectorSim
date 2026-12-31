@@ -9,9 +9,11 @@ namespace mps
 {
     struct ModuleData
     {
-        double x;
-        double y;
-        std::size_t module_id;
+        double x{};
+        double y{};
+        double x_err{};
+        double y_err{};
+        std::size_t module_id{};
         ClassDefNV(ModuleData, 1);
     };
     struct Data

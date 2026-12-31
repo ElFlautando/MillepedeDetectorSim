@@ -39,13 +39,6 @@ namespace mps
                   const std::map<std::string, MinMaxPair>& param_ranges,
                   const std::map<std::string, double>& stddevs) -> void
         {
-            if (stddevs.size() != self.get_num_params())
-            {
-                throw std::invalid_argument(std::format("Number of parameters ({}) and stddev ({}) must be equal. ",
-                                                        self.get_num_params(),
-                                                        stddevs.size()));
-            }
-
             std::ranges::for_each(
                 self.par_names,
                 [&param_ranges, &stddevs, &self](auto par_name) -> void
@@ -121,7 +114,12 @@ namespace mps
         [[nodiscard]] auto get_params_vec_ref(this auto&& self, std::size_t idx) -> const std::vector<double>&
         {
             assert(idx < self.par_names.size());
-            return self.params_vec_.at(self.par_names[idx].data());
+            return self.params_vec_.at(self.par_names[idx]);
+        };
+
+        [[nodiscard]] auto get_params_vec_ref(this auto&& self, std::string_view par_name) -> const std::vector<double>&
+        {
+            return self.params_vec_.at(par_name);
         };
 
         [[nodiscard]] auto get_stddev_vec_ref() const -> const PerParamModuleValue&
@@ -133,6 +131,11 @@ namespace mps
         {
             assert(idx < self.par_names.size());
             return self.stddev_vec_.at(self.par_names[idx].data());
+        };
+
+        [[nodiscard]] auto get_stddev_vec_ref(this auto&& self, std::string_view par_name) -> const std::vector<double>&
+        {
+            return self.stddev_vec_.at(par_name);
         };
 
         [[nodiscard]] auto get_metadata() const -> const Metadata&
@@ -150,15 +153,20 @@ namespace mps
             return std::span{ self.par_names };
         };
 
-        [[nodiscard]] auto get_transformed_parameters() const -> PerParamModulePair
-        {
-            return { get_params_vec_ref(), get_stddev_vec_ref() };
-        }
+        // [[nodiscard]] auto get_transformed_parameters() const -> PerParamModulePair
+        // {
+        //     return { get_params_vec_ref(), get_stddev_vec_ref() };
+        // }
 
-        [[nodiscard]] static auto get_transformed_parameters(
-            std::tuple<const PerParamModuleValue&, const PerParamModuleValue&> params_stddev_pair) -> PerParamModulePair
+        // [[nodiscard]] static auto get_transformed_parameters(
+        //     std::tuple<const PerParamModuleValue&, const PerParamModuleValue&> params_stddev_pair) -> PerParamModulePair
+        // {
+        //     return { std::get<0>(params_stddev_pair), std::get<1>(params_stddev_pair) };
+        // }
+
+        [[nodiscard]] auto smear_meas(double meas) const -> double
         {
-            return { std::get<0>(params_stddev_pair), std::get<1>(params_stddev_pair) };
+            return meas + RandomGenerator::sample_normal(0, module_meas_std_);
         }
 
         auto set_name(const auto& name)
@@ -182,6 +190,11 @@ namespace mps
             module_spacing_ = module_spacing;
         }
 
+        [[nodiscard]] auto get_module_meas_std() const -> auto
+        {
+            return module_meas_std_;
+        }
+
         // NOTE: Should override this function from derived detectors.
         static auto get_global_idx(std::string_view /*par_name*/, std::size_t /*module_id*/) -> std::size_t
         {
@@ -194,7 +207,8 @@ namespace mps
             using ParValue = std::array<double, 2>;
             using ParEntry = std::pair<ParIdx, ParValue>;
             using ParMap = std::map<ParIdx, ParValue>;
-            const auto [pars, par_errs] = self.get_transformed_parameters();
+            const auto [pars, par_errs] =
+                self.get_transformed_parameters(std::tie(self.get_params_vec_ref(), self.get_stddev_vec_ref()));
             return pars |
                    std::views::transform(
                        [&par_errs, &self](const auto& name_values) -> auto
@@ -222,6 +236,7 @@ namespace mps
         size_t num_params_{ DEFAULT_NUM_PARAMS };
         double module_spacing_{ DEFAULT_MODULE_SPACING };
         double module_width_{ DEFAULT_MODULE_WIDTH };
+        double module_meas_std_{ 0. };
         Metadata metadata_{};
 
 #ifdef HAS_CLI

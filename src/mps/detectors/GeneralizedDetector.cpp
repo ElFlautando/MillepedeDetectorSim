@@ -13,20 +13,14 @@
 namespace mps
 {
 
-    auto LinearDetector::y_response_smeared(size_t module_idx, double y_real) const -> double
+    auto LinearDetector::y_response(size_t module_idx, double y_real) const -> double
     {
-        const auto a_val =
-            RandomGenerator::sample_normal(get_params_vec_ref(0)[module_idx], get_stddev_vec_ref(0)[module_idx]);
-        const auto b_val =
-            RandomGenerator::sample_normal(get_params_vec_ref(1)[module_idx], get_stddev_vec_ref(1)[module_idx]);
-
-        return (a_val * y_real) + b_val;
-    }
-
-    auto LinearDetector::y_response(size_t module_idx, double y_real, const PerParamModuleValue& pars) const -> double
-    {
-        const auto a_val = pars.at(par_names[0].data())[module_idx];
-        const auto b_val = pars.at(par_names[1].data())[module_idx];
+        constexpr auto par_name_a = par_names[0];
+        constexpr auto par_name_b = par_names[1];
+        const auto a_val = RandomGenerator::sample_normal(get_params_vec_ref(par_name_a)[module_idx],
+                                                          get_stddev_vec_ref(0)[module_idx]);
+        const auto b_val = RandomGenerator::sample_normal(get_params_vec_ref(par_name_b)[module_idx],
+                                                          get_stddev_vec_ref(1)[module_idx]);
 
         return (a_val * y_real) + b_val;
     }
@@ -39,37 +33,30 @@ namespace mps
         // TODO : remove magic number
         constexpr auto MIN_STDDEV_T = 0.001;
 
+        constexpr auto par_name_a = par_names[0];
+        constexpr auto par_name_b = par_names[1];
+
         const auto& [params_vec, stddev_vec] = params_stddev_pair;
-
-        const auto& par_names = get_param_names();
-        // const auto& par_t_names = par_names |
-        //                           std::views::transform([](const auto& name) { return std::format("{}_t", name); }) |
-        //                           std::ranges::to<std::vector<std::string>>();
-
-        assert(par_names.size() == 2);
 
         auto transformed_params =
             par_names |
-            std::views::transform([](auto name) { return std::pair{ std::string{ name }, std::vector<double>{} }; }) |
+            std::views::transform([](auto name) -> auto { return std::pair{ name, std::vector<double>{} }; }) |
             std::ranges::to<PerParamModuleValue>();
         auto transformed_stddevs = transformed_params;
 
-        for (const auto [a_val, a_stddev, b_val, b_stddev] :
-             std::ranges::views::zip(params_vec.at(par_names[0].data()),
-                                     stddev_vec.at(par_names[0].data()),
-                                     params_vec.at(par_names[1].data()),
-                                     stddev_vec.at(par_names[1].data())))
+        for (const auto [a_val, a_stddev, b_val, b_stddev] : std::ranges::views::zip(params_vec.at(par_name_a),
+                                                                                     stddev_vec.at(par_name_a),
+                                                                                     params_vec.at(par_name_b),
+                                                                                     stddev_vec.at(par_name_b)))
         {
             const auto g_a = 1 / a_val;
             const auto g_a_stddev = a_stddev * (a_val * a_val);
-            transformed_params.at(par_names[0].data()).push_back(g_a);
-            transformed_stddevs.at(par_names[0].data())
-                .push_back(std::copysign(std::max(g_a_stddev, MIN_STDDEV_T), a_stddev));
+            transformed_params.at(par_name_a).push_back(g_a);
+            transformed_stddevs.at(par_name_a).push_back(std::copysign(std::max(g_a_stddev, MIN_STDDEV_T), a_stddev));
 
-            transformed_params.at(par_names[1].data()).push_back(b_val * g_a);
+            transformed_params.at(par_name_b).push_back(b_val * g_a);
             const auto stddev_b_t = std::sqrt(std::pow(b_stddev * g_a, 2) + std::pow(b_val * g_a_stddev, 2));
-            transformed_stddevs.at(par_names[1].data())
-                .push_back(std::copysign(std::max(stddev_b_t, MIN_STDDEV_T), b_stddev));
+            transformed_stddevs.at(par_name_b).push_back(std::copysign(std::max(stddev_b_t, MIN_STDDEV_T), b_stddev));
         }
 
         return std::pair{ transformed_params, transformed_stddevs };
@@ -89,19 +76,18 @@ namespace mps
 
     void LinearDetector::get_mille_point(const ModuleData& module_data,
                                          centipede::EntryPoint<>& entrypoint,
-                                         double sigma) const
+                                         double /*sigma*/) const
     {
         entrypoint.reset();
 
-        const static auto x_err = module_width_ / std::sqrt(12);
+        // const static auto x_err = module_width_ / std::sqrt(12);
 
         entrypoint.reserve_locals(2)
             .reserve_globals(2)
-            .add_local(module_data.x * -1, x_err)
+            .add_local(module_data.x * -1, module_data.x_err)
             .add_local(-1, 0.F)
-            .add_global(get_global_idx("a", module_data.module_id), module_data.y, sigma)
-            .add_global(get_global_idx("b", module_data.module_id), -1.0, 0.)
-            .set_measurement(-module_data.y, sigma);
+            .add_global(get_global_idx("a", module_data.module_id), module_data.y, module_data.y_err)
+            .add_global(get_global_idx("b", module_data.module_id), 1.0, 0.);
     };
 
     auto LinearDetector::get_global_idx(std::string_view par_name, std::size_t module_id) const -> std::size_t

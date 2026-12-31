@@ -13,6 +13,7 @@ namespace mps
     Detector::Detector(const DetectorSpec& spec, size_t num_params)
         : num_modules_{ spec.num_modules }
         , num_params_{ num_params }
+        , module_meas_std_{ spec.module_meas_std }
         , detector_type_{ magic_enum::enum_cast<DetectorType>(spec.type).value() }
     {
     }

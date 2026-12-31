@@ -107,25 +107,33 @@ auto main(int argc, char** argv) -> int
 
     auto detector = mps::DetectorFactory::make_detector(*detector_type, config.detector.spec);
 
-    detector.visit(
-        [&config, &output_format, n_events](auto& det) -> void
-        {
-            auto mps = mps::MPS{ config, det };
-            mps.init();
+    try
+    {
+        detector.visit(
+            [&config, &output_format, n_events](auto& det) -> void
+            {
+                auto mps = mps::MPS{ config, det };
+                mps.init();
 
-            auto generator = mps::Generator{ {
-                                                 .output_format = output_format,
-                                                 .par_filename = par_filename,
-                                                 .output_data_filename = output_data_filename,
-                                                 .n_events = n_events,
-                                                 .n_par_names = det.get_param_names().size(),
-                                             },
-                                             config };
+                auto generator = mps::Generator{ {
+                                                     .output_format = output_format,
+                                                     .par_filename = par_filename,
+                                                     .output_data_filename = output_data_filename,
+                                                     .n_events = config.generation.num_events,
+                                                     .n_par_names = det.get_param_names().size(),
+                                                 },
+                                                 config };
 
-            [[maybe_unused]] auto is_ok = generator.init(mps);
+                [[maybe_unused]] auto is_ok = generator.init(mps);
 
-            generator.generate(mps, config);
-        });
+                generator.generate(mps, config);
+            });
+    }
+    catch (const std::exception& ex)
+    {
+        spdlog::critical("Exception occurred: {}", ex.what());
+        return EXIT_FAILURE;
+    }
 
     return EXIT_SUCCESS;
 }
