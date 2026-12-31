@@ -4,14 +4,9 @@
 #include "mps/json/RuntimeStructs.hpp"
 #include "mps/utils/CommonAlias.hpp"
 #include "mps/utils/RandomGenerator.hpp"
-#include <algorithm>
 #include <cstddef>
-#include <format>
 #include <magic_enum/magic_enum.hpp>
 #include <ranges>
-#include <stdexcept>
-#include <utility>
-#include <vector>
 
 namespace mps
 {
@@ -29,41 +24,6 @@ namespace mps
         stddev_vec_ = state | std::views::drop(1) | std::views::stride(2) | std::ranges::to<PerParamModuleValue>();
     };
 
-    auto Detector::init(const std::map<std::string, MinMaxPair>& param_ranges,
-                        const std::map<std::string, double>& stddevs) -> void
-    {
-        if (stddevs.size() != get_num_params())
-        {
-            throw std::invalid_argument(std::format(
-                "Number of parameters ({}) and stddev ({}) must be equal. ", get_num_params(), stddevs.size()));
-        }
-
-        for (const auto& [par_name, stddev] : stddevs)
-        {
-            auto& module_stds = stddev_vec_.try_emplace(par_name, std::vector<double>{}).first->second;
-            module_stds.resize(num_modules_);
-            std::ranges::fill(module_stds, stddev);
-        }
-
-        if (param_ranges.size() != get_num_params())
-        {
-            throw std::runtime_error(
-                "List of parameter range for initialization must match number of parameters of this detector");
-        }
-        for (const auto& [par_name, range] : param_ranges)
-        {
-            auto& module_pars = params_vec_.try_emplace(par_name, std::vector<double>{}).first->second;
-            module_pars.resize(num_modules_);
-
-            auto get_rnd_param = [&range]()
-            {
-                auto [min, max] = range;
-                return RandomGenerator::sample_uniform(min, max);
-            };
-            std::ranges::generate(module_pars, get_rnd_param);
-        }
-    }
-
     auto Detector::get_module_position(size_t module_idx) const -> double
     {
         return module_spacing_ * static_cast<double>(module_idx);
@@ -75,8 +35,4 @@ namespace mps
         return get_module_position(module_idx) + offset;
     }
 
-    auto Detector::get_detector_state() const -> ParamData
-    {
-        return ParamDataIO::transform_to_param_data(params_vec_, stddev_vec_, metadata_.param_names);
-    }
 } // namespace mps

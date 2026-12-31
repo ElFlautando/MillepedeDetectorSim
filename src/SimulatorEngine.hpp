@@ -25,12 +25,13 @@ namespace mps
             std::string_view par_filename;
             std::string_view output_data_filename;
             std::size_t n_events = 0;
+            std::size_t n_par_names = 0;
         };
 
         struct Pars
         {
             // std::map<std::string, std::vector<double>> init_pars;
-            std::map<std::string, std::vector<double>> true_pars;
+            std::map<std::string_view, std::vector<double>> true_pars;
         };
 
         explicit Generator(const Config& config, const mps::MPSConfig& mps_config)
@@ -42,8 +43,7 @@ namespace mps
                 case proto:
                 {
                     const auto filename = std::format("{}.proto", config.output_data_filename);
-                    const auto n_global_pars =
-                        mps_config.detector.spec.num_modules * mps_config.detector.spec.parameter_names.size();
+                    const auto n_global_pars = mps_config.detector.spec.num_modules * config.n_par_names;
                     spdlog::info("Set up proto writer with output file {:?}", filename);
                     auto fixed_parameter = std::vector<uint64_t>{};
                     for (const auto& [idx, par] :

@@ -4,8 +4,12 @@
 #include "mps/json/ConfigStructure.hpp"
 #include "mps/json/RuntimeStructs.hpp"
 #include "mps/utils/CommonAlias.hpp"
+#include "mps/utils/RandomGenerator.hpp"
+
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <format>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -24,7 +28,6 @@ namespace mps
         struct Metadata
         {
             std::string name;
-            std::vector<std::string> param_names;
         };
 
         Detector() = default;
@@ -32,8 +35,57 @@ namespace mps
         explicit Detector(const DetectorSpec& spec, size_t num_params);
         Detector(const DetectorSpec& spec, const ParamData& state, size_t num_params);
 
-        auto init(const std::map<std::string, MinMaxPair>& param_ranges, const std::map<std::string, double>& stddevs)
-            -> void;
+        auto init(this auto&& self,
+                  const std::map<std::string, MinMaxPair>& param_ranges,
+                  const std::map<std::string, double>& stddevs) -> void
+        {
+            if (stddevs.size() != self.get_num_params())
+            {
+                throw std::invalid_argument(std::format("Number of parameters ({}) and stddev ({}) must be equal. ",
+                                                        self.get_num_params(),
+                                                        stddevs.size()));
+            }
+
+            std::ranges::for_each(
+                self.par_names,
+                [&param_ranges, &stddevs, &self](auto par_name) -> void
+                {
+                    if (not param_ranges.contains(par_name.data()))
+                    {
+                        throw std::runtime_error(std::format("Parameter {:?} in detector model {:?} does not "
+                                                             "exist in parameter ranges of the config file.",
+                                                             par_name,
+                                                             self.get_name()));
+                    }
+                    if (not stddevs.contains(par_name.data()))
+                    {
+                        throw std::runtime_error(std::format("Parameter {:?} in detector model {:?} does not "
+                                                             "exist in parameter stddevs of the config file.",
+                                                             par_name,
+                                                             self.get_name()));
+                    }
+                });
+
+            for (const auto par_name : self.par_names)
+            {
+                auto& module_stds = self.stddev_vec_.try_emplace(par_name, std::vector<double>{}).first->second;
+                module_stds.resize(self.num_modules_);
+                std::ranges::fill(module_stds, stddevs.at(par_name.data()));
+            }
+
+            for (const auto par_name : self.par_names)
+            {
+                auto& module_pars = self.params_vec_.try_emplace(par_name, std::vector<double>{}).first->second;
+                module_pars.resize(self.num_modules_);
+
+                auto get_rnd_param = [&param_ranges, par_name]() -> auto
+                {
+                    auto [min, max] = param_ranges.at(par_name.data());
+                    return RandomGenerator::sample_uniform(min, max);
+                };
+                std::ranges::generate(module_pars, get_rnd_param);
+            }
+        }
 
         [[nodiscard]] auto get_num_modules() const -> size_t
         {
@@ -53,7 +105,10 @@ namespace mps
         }
         [[nodiscard]] auto get_module_position(size_t module_idx) const -> double;
         [[nodiscard]] auto x_response(size_t module_idx) const -> double;
-        [[nodiscard]] auto get_detector_state() const -> ParamData;
+        [[nodiscard]] auto get_detector_state(this auto&& self) -> ParamData
+        {
+            return ParamDataIO::transform_to_param_data(self.params_vec_, self.stddev_vec_, self.get_param_names());
+        }
         [[nodiscard]] auto get_param_stddev_pair() const
         {
             return PerParamModulePair{ params_vec_, stddev_vec_ };
@@ -63,10 +118,10 @@ namespace mps
             return params_vec_;
         };
 
-        [[nodiscard]] auto get_params_vec_ref(std::size_t idx) const -> const std::vector<double>&
+        [[nodiscard]] auto get_params_vec_ref(this auto&& self, std::size_t idx) -> const std::vector<double>&
         {
-            assert(idx < metadata_.param_names.size());
-            return params_vec_.at(metadata_.param_names[idx]);
+            assert(idx < self.par_names.size());
+            return self.params_vec_.at(self.par_names[idx].data());
         };
 
         [[nodiscard]] auto get_stddev_vec_ref() const -> const PerParamModuleValue&
@@ -74,32 +129,41 @@ namespace mps
             return stddev_vec_;
         };
 
-        [[nodiscard]] auto get_stddev_vec_ref(std::size_t idx) const -> const std::vector<double>&
+        [[nodiscard]] auto get_stddev_vec_ref(this auto&& self, std::size_t idx) -> const std::vector<double>&
         {
-            assert(idx < metadata_.param_names.size());
-            return stddev_vec_.at(metadata_.param_names[idx]);
+            assert(idx < self.par_names.size());
+            return self.stddev_vec_.at(self.par_names[idx].data());
         };
 
         [[nodiscard]] auto get_metadata() const -> const Metadata&
         {
             return metadata_;
         };
+
         [[nodiscard]] auto get_name() const -> std::string_view
         {
             return metadata_.name;
         };
-        [[nodiscard]] auto get_param_names() const -> const std::vector<std::string>&
+
+        [[nodiscard]] auto get_param_names(this auto&& self) -> std::span<const std::string_view>
         {
-            return metadata_.param_names;
+            return std::span{ self.par_names };
         };
+
+        [[nodiscard]] auto get_transformed_parameters() const -> PerParamModulePair
+        {
+            return { get_params_vec_ref(), get_stddev_vec_ref() };
+        }
+
+        [[nodiscard]] static auto get_transformed_parameters(
+            std::tuple<const PerParamModuleValue&, const PerParamModuleValue&> params_stddev_pair) -> PerParamModulePair
+        {
+            return { std::get<0>(params_stddev_pair), std::get<1>(params_stddev_pair) };
+        }
 
         auto set_name(const auto& name)
         {
             metadata_.name = name;
-        }
-        auto set_param_names(const auto& names)
-        {
-            metadata_.param_names = names;
         }
         auto set_metadata(const Metadata& metadata)
         {

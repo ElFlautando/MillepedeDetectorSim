@@ -13,5 +13,5 @@
 //
 namespace mps
 {
-    using DetectorVariant = std::variant<SimpleDetector, GeneralizedDetector>;
+    using DetectorVariant = std::variant<SimpleDetector, LinearDetector>;
 }

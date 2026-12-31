@@ -3,27 +3,26 @@
 #include <format>
 #include <ranges>
 #include <span>
-#include <string>
 
 namespace mps
 {
     auto ParamDataIO::transform_to_param_data(const PerParamModuleValue& param_values,
                                               const PerParamModuleValue& stddev_values,
-                                              std::span<const std::string> param_names) -> ParamData
+                                              std::span<const std::string_view> param_names) -> ParamData
     {
         auto param_data = ParamData{};
 
         for (const auto& param_name : param_names)
         {
-            param_data[param_name] = param_values.at(param_name);
-            param_data[std::format("{}_err", param_name)] = stddev_values.at(param_name);
+            param_data[param_name.data()] = param_values.at(param_name.data());
+            param_data[std::format("{}_err", param_name)] = stddev_values.at(param_name.data());
         }
 
         return param_data;
     }
 
     auto ParamDataIO::transform_to_param_data(const PerParamModulePair& params_stddevs_pair,
-                                              std::span<const std::string> param_names) -> ParamData
+                                              std::span<const std::string_view> param_names) -> ParamData
     {
         return ParamDataIO::transform_to_param_data(params_stddevs_pair.first, params_stddevs_pair.second, param_names);
     }

@@ -25,6 +25,7 @@ namespace mps
     class SinusoidalDetector : public Detector
     {
       public:
+        static constexpr std::array<std::string_view, 2> par_names{ "a", "b" };
         // construct detector without prior state
         explicit SinusoidalDetector(const DetectorSpec& spec)
 

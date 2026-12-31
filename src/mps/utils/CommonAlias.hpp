@@ -9,7 +9,7 @@ template <typename T>
 using NamedVariable = std::pair<std::string, T>;
 
 using ModuleValues = std::vector<double>;
-using PerParamModuleValue = std::map<std::string, std::vector<double>>;
+using PerParamModuleValue = std::map<std::string_view, std::vector<double>>;
 using PerParamModulePair = std::pair<PerParamModuleValue, PerParamModuleValue>;
 
 using GlobalLabeledDerivatives = std::vector<std::pair<int, float>>;

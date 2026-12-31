@@ -103,7 +103,6 @@ int main(int argc, char** argv)
                  &generated_param_data](auto& detector)
                 {
                     detector.set_name(std::move(detector_name));
-                    detector.set_param_names(spec.parameter_names);
                     const auto mille_files = MilleFiles::get_mille_files(detector.get_name());
 
                     const auto pede_init_key =

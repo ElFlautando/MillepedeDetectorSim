@@ -5,7 +5,6 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <vector>
 
 namespace mps
 {
@@ -44,10 +43,10 @@ namespace mps
     {
         auto transform_to_param_data(const PerParamModuleValue& param_values,
                                      const PerParamModuleValue& stddev_values,
-                                     std::span<const std::string> param_names) -> ParamData;
+                                     std::span<const std::string_view> param_names) -> ParamData;
 
         auto transform_to_param_data(const PerParamModulePair& params_stddevs_pair,
-                                     std::span<const std::string> param_names) -> ParamData;
+                                     std::span<const std::string_view> param_names) -> ParamData;
 
         auto transform_to_param_module_pair(const ParamData& param_data) -> PerParamModulePair;
 

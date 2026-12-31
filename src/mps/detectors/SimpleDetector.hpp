@@ -27,6 +27,7 @@ namespace mps
     class SimpleDetector : public Detector
     {
       public:
+        static constexpr std::array<std::string_view, 1> par_names{ "a" };
         SimpleDetector() = default;
 
         explicit SimpleDetector(const DetectorSpec& spec)

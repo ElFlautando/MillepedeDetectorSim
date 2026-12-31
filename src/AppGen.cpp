@@ -104,7 +104,7 @@ int main(int argc, char** argv)
 
         mps::FileUtils::create_dir(config.data_root_dir);
 
-        auto working_dir = [&config]()
+        auto working_dir = [&config]() -> std::filesystem::path
         {
             if (config.use_date_naming)
             {
@@ -172,8 +172,7 @@ int main(int argc, char** argv)
                         detector.init(spec.parameter_ranges, spec.stddevs);
                     }
 
-                    auto det_metadata =
-                        mps::Detector::Metadata{ .name = detector_name, .param_names = spec.parameter_names };
+                    auto det_metadata = mps::Detector::Metadata{ .name = detector_name };
                     detector.set_metadata(std::move(det_metadata));
                     const auto det_name = detector.get_name();
 

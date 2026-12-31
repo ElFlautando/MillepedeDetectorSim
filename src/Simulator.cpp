@@ -2,6 +2,7 @@
 #include "SimulatorEngine.hpp"
 #include "mps/MPS.hpp"
 #include "mps/detector_utils/DetectorTypes.hpp"
+#include "mps/detector_utils/InitDetector.hpp"
 #include "mps/json/JsonIO.hpp"
 #include "mps/utils/CommonAlias.hpp"
 #include <centipede/centipede.hpp>
@@ -94,24 +95,37 @@ auto main(int argc, char** argv) -> int
         return EXIT_FAILURE;
     }
 
-    auto detector_type = config.detector.spec.type;
+    auto detector_type_str = config.detector.spec.type;
 
+    auto detector_type = magic_enum::enum_cast<mps::DetectorType>(detector_type_str);
 
+    if (not detector_type)
+    {
+        spdlog::critical("Unrecognized detector model: {}", detector_type_str);
+        return EXIT_FAILURE;
+    }
 
-    auto mps = mps::MPS<mps::DetectorType::linear>{ config };
-    mps.init();
+    auto detector = mps::DetectorFactory::make_detector(*detector_type, config.detector.spec);
 
-    auto generator = mps::Generator{ {
-                                         .output_format = output_format,
-                                         .par_filename = par_filename,
-                                         .output_data_filename = output_data_filename,
-                                         .n_events = n_events,
-                                     },
-                                     config };
+    detector.visit(
+        [&config, &output_format, n_events](auto& det) -> void
+        {
+            auto mps = mps::MPS{ config, det };
+            mps.init();
 
-    [[maybe_unused]] auto is_ok = generator.init(mps);
+            auto generator = mps::Generator{ {
+                                                 .output_format = output_format,
+                                                 .par_filename = par_filename,
+                                                 .output_data_filename = output_data_filename,
+                                                 .n_events = n_events,
+                                                 .n_par_names = det.get_param_names().size(),
+                                             },
+                                             config };
 
-    generator.generate(mps, config);
+            [[maybe_unused]] auto is_ok = generator.init(mps);
+
+            generator.generate(mps, config);
+        });
 
     return EXIT_SUCCESS;
 }

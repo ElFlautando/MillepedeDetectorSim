@@ -2,7 +2,6 @@
 #include "mps/data/EventData.hpp"
 #include "mps/utils/CommonAlias.hpp"
 #include "mps/utils/RandomGenerator.hpp"
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <fmt/base.h>
@@ -14,7 +13,7 @@
 namespace mps
 {
 
-    auto GeneralizedDetector::y_response_smeared(size_t module_idx, double y_real) const -> double
+    auto LinearDetector::y_response_smeared(size_t module_idx, double y_real) const -> double
     {
         const auto a_val =
             RandomGenerator::sample_normal(get_params_vec_ref(0)[module_idx], get_stddev_vec_ref(0)[module_idx]);
@@ -24,16 +23,15 @@ namespace mps
         return (a_val * y_real) + b_val;
     }
 
-    auto GeneralizedDetector::y_response(size_t module_idx, double y_real, const PerParamModuleValue& pars) const
-        -> double
+    auto LinearDetector::y_response(size_t module_idx, double y_real, const PerParamModuleValue& pars) const -> double
     {
-        const auto a_val = pars.at(get_metadata().param_names[0])[module_idx];
-        const auto b_val = pars.at(get_metadata().param_names[1])[module_idx];
+        const auto a_val = pars.at(par_names[0].data())[module_idx];
+        const auto b_val = pars.at(par_names[1].data())[module_idx];
 
         return (a_val * y_real) + b_val;
     }
 
-    auto GeneralizedDetector::get_transformed_parameters(
+    auto LinearDetector::get_transformed_parameters(
         std::tuple<const PerParamModuleValue&, const PerParamModuleValue&> params_stddev_pair) const
         -> PerParamModulePair
     {
@@ -52,43 +50,46 @@ namespace mps
 
         auto transformed_params =
             par_names |
-            std::views::transform([](const auto& name) { return std::pair{ name, std::vector<double>{} }; }) |
+            std::views::transform([](auto name) { return std::pair{ std::string{ name }, std::vector<double>{} }; }) |
             std::ranges::to<PerParamModuleValue>();
         auto transformed_stddevs = transformed_params;
 
-        for (const auto [a_val, a_stddev, b_val, b_stddev] : std::ranges::views::zip(params_vec.at(par_names[0]),
-                                                                                     stddev_vec.at(par_names[0]),
-                                                                                     params_vec.at(par_names[1]),
-                                                                                     stddev_vec.at(par_names[1])))
+        for (const auto [a_val, a_stddev, b_val, b_stddev] :
+             std::ranges::views::zip(params_vec.at(par_names[0].data()),
+                                     stddev_vec.at(par_names[0].data()),
+                                     params_vec.at(par_names[1].data()),
+                                     stddev_vec.at(par_names[1].data())))
         {
             const auto g_a = 1 / a_val;
             const auto g_a_stddev = a_stddev * (a_val * a_val);
-            transformed_params.at(par_names[0]).push_back(g_a);
-            transformed_stddevs.at(par_names[0]).push_back(std::copysign(std::max(g_a_stddev, MIN_STDDEV_T), a_stddev));
+            transformed_params.at(par_names[0].data()).push_back(g_a);
+            transformed_stddevs.at(par_names[0].data())
+                .push_back(std::copysign(std::max(g_a_stddev, MIN_STDDEV_T), a_stddev));
 
-            transformed_params.at(par_names[1]).push_back(b_val * g_a);
+            transformed_params.at(par_names[1].data()).push_back(b_val * g_a);
             const auto stddev_b_t = std::sqrt(std::pow(b_stddev * g_a, 2) + std::pow(b_val * g_a_stddev, 2));
-            transformed_stddevs.at(par_names[1]).push_back(std::copysign(std::max(stddev_b_t, MIN_STDDEV_T), b_stddev));
+            transformed_stddevs.at(par_names[1].data())
+                .push_back(std::copysign(std::max(stddev_b_t, MIN_STDDEV_T), b_stddev));
         }
 
         return std::pair{ transformed_params, transformed_stddevs };
     }
 
-    auto GeneralizedDetector::get_transformed_parameters() const -> PerParamModulePair
+    auto LinearDetector::get_transformed_parameters() const -> PerParamModulePair
     {
         return get_transformed_parameters(std::tie(get_params_vec_ref(), get_stddev_vec_ref()));
     }
 
-    auto GeneralizedDetector::get_inverse_transformed_parameters(
+    auto LinearDetector::get_inverse_transformed_parameters(
         std::tuple<const PerParamModuleValue&, const PerParamModuleValue&> params_stddev_pair) const
         -> PerParamModulePair
     {
         return get_transformed_parameters(params_stddev_pair);
     }
 
-    void GeneralizedDetector::get_mille_point(const ModuleData& module_data,
-                                              centipede::EntryPoint<>& entrypoint,
-                                              double sigma) const
+    void LinearDetector::get_mille_point(const ModuleData& module_data,
+                                         centipede::EntryPoint<>& entrypoint,
+                                         double sigma) const
     {
         entrypoint.reset();
 
@@ -103,7 +104,7 @@ namespace mps
             .set_measurement(-module_data.y, sigma);
     };
 
-    auto GeneralizedDetector::get_global_idx(std::string_view par_name, std::size_t module_id) const -> std::size_t
+    auto LinearDetector::get_global_idx(std::string_view par_name, std::size_t module_id) const -> std::size_t
     {
         if (par_name == "a")
         {
@@ -116,7 +117,7 @@ namespace mps
         throw std::runtime_error(std::format("Unrecognized parameter name {:?} for linear model", par_name));
     }
 
-    auto GeneralizedDetector::get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) -> double
+    auto LinearDetector::get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) -> double
     {
         return (y_meas - param_init_vals[1]) / param_init_vals[0];
     }

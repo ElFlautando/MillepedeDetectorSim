@@ -22,12 +22,11 @@ namespace mps
 
     struct DetectorSpec
     {
-        std::string type{ "generalized" };
+        std::string type{ "linear" };
         size_t num_modules = 21;
         double module_spacing = 0.05;
         double module_width = 0.0;
         double module_height = 2.5;
-        std::vector<std::string> parameter_names{ "a", "b" };
         std::map<std::string, MinMaxPair> parameter_ranges{ { "a", { 0.95, 1.05 } }, { "b", { -0.02, 0.02 } } };
         std::map<std::string, double> stddevs{ { "a", 0.005 }, { "b", 0.005 } };
     };

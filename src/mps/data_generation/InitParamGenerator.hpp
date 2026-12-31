@@ -15,7 +15,7 @@ namespace mps::InitParamGen
 
     [[nodiscard]] inline auto get_initial_parameters(
         std::tuple<const PerParamModuleValue&, const PerParamModuleValue&> params_stddev_pair,
-        std::map<std::string, std::vector<size_t>> fixed_param_mask,
+        const std::map<std::string, std::vector<size_t>>& fixed_param_mask,
         const double init_sigma) -> PerParamModulePair
 
     {
@@ -32,7 +32,7 @@ namespace mps::InitParamGen
             std::ranges::transform(
                 std::views::zip(std::views::iota(0), params_true.at(par_name)),
                 std::back_inserter(init_par_modules),
-                [&fixed_modules = fixed_param_mask.at(par_name), init_sigma](const auto& true_val_enum)
+                [&fixed_modules = fixed_param_mask.at(par_name.data()), init_sigma](const auto& true_val_enum)
                 {
                     const auto& [module_idx, true_val] = true_val_enum;
 
@@ -43,7 +43,7 @@ namespace mps::InitParamGen
 
             std::ranges::transform(std::views::zip(std::views::iota(0), stddev_true.at(par_name)),
                                    std::back_inserter(init_std_modules),
-                                   [&fixed_modules = fixed_param_mask.at(par_name)](const auto& true_val_enum)
+                                   [&fixed_modules = fixed_param_mask.at(par_name.data())](const auto& true_val_enum)
                                    {
                                        const auto& [module_idx, true_val] = true_val_enum;
 

@@ -2,13 +2,10 @@
 
 #include "mps/data/EventData.hpp"
 #include "mps/data_generation/EventGenerator.hpp"
-#include "mps/data_generation/InitParamGenerator.hpp"
-#include "mps/detector_utils/DetectorTypes.hpp"
 #include "mps/detectors/GeneralizedDetector.hpp" // IWYU pragma: keep
 #include "mps/detectors/QuadraticDetector.hpp"   // IWYU pragma: keep
 #include "mps/detectors/SimpleDetector.hpp"      // IWYU pragma: keep
 #include "mps/millepede/MillePedeAdaptor.hpp"
-#include <memory>
 #include <print>
 
 namespace mps
@@ -19,44 +16,29 @@ namespace mps
         DetectorConfig detector{};
     };
 
-    template <DetectorType detector_type>
+    template <typename DetectorClass>
     class MPS
     {
       public:
-        explicit MPS(const MPSConfig& config)
+        explicit MPS(const MPSConfig& config, DetectorClass& detector)
             : config_{ &config }
+            , detector_{ &detector }
         {
         }
-        using DetectorClass = DetectorTypeClass<detector_type>;
 
         void init()
         {
             const auto& detector_config = config_->detector;
             const auto& spec = detector_config.spec;
-            detector_ = std::make_unique<DetectorClass>(spec);
 
             detector_->set_module_spacing(spec.module_spacing);
             detector_->set_module_width(spec.module_width);
-            detector_->set_param_names(spec.parameter_names);
             detector_->init(spec.parameter_ranges, spec.stddevs);
-            detector_->set_metadata({ .name = detector_config.name, .param_names = spec.parameter_names });
+            detector_->set_metadata({ .name = detector_config.name });
             set_init_pars();
         }
 
-        void set_init_t_pars(const std::map<std::string, std::vector<double>>& pars)
-        {
-            init_parameters_t_.first = pars;
-            init_parameters_ = detector_->get_inverse_transformed_parameters(init_parameters_t_);
-        }
-
-        auto generate_one_entry_data(bool use_init_value = true) -> std::span<const centipede::EntryPoint<>>
-        {
-
-            return use_init_value ? generate_one_entry_data(get_init_pars()) : generate_one_entry_data(get_true_pars());
-        }
-
-        auto generate_one_entry_data(const std::map<std::string, std::vector<double>>& pars)
-            -> std::span<const centipede::EntryPoint<>>
+        auto generate_one_entry_data() -> std::span<const centipede::EntryPoint<>>
         {
             const auto& spec = config_->detector.spec;
             const auto detector_width = spec.module_spacing * detector_->get_num_modules();
@@ -67,7 +49,7 @@ namespace mps
                 std::println(stderr, "ERROR: data generation failed");
                 return {};
             }
-            return convert_sim_data_to_mille_point(data_buffer_, local_fits_, entry_buffer_, pars);
+            return convert_sim_data_to_mille_point(data_buffer_, local_fits_, entry_buffer_, get_true_pars());
         }
 
         auto create_true_t_global_idx_map() -> auto
@@ -90,37 +72,17 @@ namespace mps
             return true_parameters_t_.first;
         }
 
-        auto get_init_pars_t() const -> const auto&
-        {
-            return init_parameters_t_.first;
-        }
-
-        auto get_init_pars_t_errors() const -> const auto&
-        {
-            return init_parameters_t_.second;
-        }
-
-        auto get_init_pars() const -> const auto&
-        {
-            return init_parameters_.first;
-        }
-
-        auto get_init_pars_errors() const -> const auto&
-        {
-            return init_parameters_.second;
-        }
-
-        auto get_event_data() const -> const mps::Data&
+        [[nodiscard]] auto get_event_data() const -> const mps::Data&
         {
             return data_buffer_;
         }
 
-        auto get_local_fits() const -> const std::vector<double>&
+        [[nodiscard]] auto get_local_fits() const -> const std::vector<double>&
         {
             return local_fits_;
         }
 
-        auto get_local_fit_values() const -> const mps::MillePedeAdaptor::FitInput&
+        [[nodiscard]] auto get_local_fit_values() const -> const mps::MillePedeAdaptor::FitInput&
         {
             return local_fit_values_;
         }
@@ -133,14 +95,12 @@ namespace mps
 
       private:
         const MPSConfig* config_ = nullptr;
-        std::unique_ptr<DetectorClass> detector_ = nullptr;
+        DetectorClass* detector_ = nullptr;
         mps::Data data_buffer_;
         std::vector<double> local_fits_;
         std::vector<centipede::EntryPoint<>> entry_buffer_;
         mps::MillePedeAdaptor::FitInput local_fit_values_;
 
-        PerParamModulePair init_parameters_;
-        PerParamModulePair init_parameters_t_;
         PerParamModulePair true_parameters_t_;
 
         auto convert_sim_data_to_mille_point(const mps::Data& evt,
@@ -202,9 +162,6 @@ namespace mps
             const auto& detector_config = config_->detector;
             true_parameters_t_ =
                 detector_->get_transformed_parameters(std::tie(get_true_pars(), get_true_pars_errors()));
-            init_parameters_t_ = mps::InitParamGen::get_initial_parameters(
-                true_parameters_t_, detector_config.mille_config.fixed_parameters, detector_config.init_sigma);
-            init_parameters_ = detector_->get_inverse_transformed_parameters(init_parameters_t_);
         }
     };
 

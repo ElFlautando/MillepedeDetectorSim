@@ -18,11 +18,12 @@ namespace mps
     } // namespace GeneralizedDetDefaults
 
     // TODO: Parameter names should be fixed for each modules
-    class GeneralizedDetector : public Detector
+    class LinearDetector : public Detector
     {
       public:
+        static constexpr std::array<std::string_view, 2> par_names{ "a", "b" };
         // construct detector without prior state
-        explicit GeneralizedDetector(const DetectorSpec& spec)
+        explicit LinearDetector(const DetectorSpec& spec)
 
             : Detector{ spec, GeneralizedDetDefaults::NUM_PARAMS }
             , module_width_{ spec.module_width }
@@ -30,7 +31,7 @@ namespace mps
         }
 
         // rebuild detector from state
-        explicit GeneralizedDetector(const DetectorSpec& spec, const ParamData& state)
+        explicit LinearDetector(const DetectorSpec& spec, const ParamData& state)
             : Detector{ spec, state, GeneralizedDetDefaults::NUM_PARAMS }
         {
         }
