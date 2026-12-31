@@ -3,12 +3,9 @@
 #include "mps/detector_utils/DetectorFwd.hpp"
 #include "mps/detector_utils/DetectorTypes.hpp"
 #include "mps/json/ConfigStructure.hpp"
-// #include "ExponentialDetector.hpp"
 #include "mps/detectors/GeneralizedDetector.hpp"
-// #include "mps/detectors/QuadraticDetector.hpp"
 #include "mps/detectors/SimpleDetector.hpp"
 #include "mps/json/RuntimeStructs.hpp"
-// #include "mps/detectors/SinusoidalDetector.hpp"
 #include <stdexcept>
 
 namespace mps::DetectorFactory
@@ -19,8 +16,8 @@ namespace mps::DetectorFactory
         {
             case DetectorType::simple:
                 return DetectorVariant{ SimpleDetector{ spec } };
-            case DetectorType::generalized:
-                return GeneralizedDetector{ spec };
+            case DetectorType::linear:
+                return LinearDetector{ spec };
             case DetectorType::sinusoidal:
                 [[fallthrough]];
                 // return SinusoidalDetector{ spec };
@@ -30,7 +27,7 @@ namespace mps::DetectorFactory
             case DetectorType::quadratic:
                 // return QuadraticDetector{ spec };
             default:
-                return GeneralizedDetector{ spec };
+                return LinearDetector{ spec };
         }
         throw std::runtime_error("Invalid detector type.");
     }
@@ -40,9 +37,9 @@ namespace mps::DetectorFactory
         switch (type)
         {
             case DetectorType::simple:
-                return DetectorVariant{ SimpleDetector{ spec, state } };
-            case DetectorType::generalized:
-                return GeneralizedDetector{ spec, state };
+                return SimpleDetector{ spec, state };
+            case DetectorType::linear:
+                return LinearDetector{ spec, state };
             case DetectorType::sinusoidal:
                 [[fallthrough]];
                 // return SinusoidalDetector{ spec, state };
@@ -52,7 +49,7 @@ namespace mps::DetectorFactory
             case DetectorType::quadratic:
                 // return QuadraticDetector{ spec, state };
             default:
-                return GeneralizedDetector{ spec, state };
+                return LinearDetector{ spec, state };
         }
         throw std::runtime_error("Invalid detector type.");
     }

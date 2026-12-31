@@ -7,24 +7,21 @@ namespace mps
 {
     auto SimpleDetector::y_response(size_t module_idx, double y_real) const -> double
     {
-        auto b_val = get_params_vec_ref(0)[module_idx];
-        return y_real + b_val;
+        constexpr auto par_name = par_names[0];
+        const auto b_val = RandomGenerator::sample_normal(get_params_vec_ref(par_name)[module_idx],
+                                                          get_stddev_vec_ref(par_name)[module_idx]);
+        return y_real - b_val;
     }
 
-    void SimpleDetector::get_mille_point(double y_meas,
-                                         [[maybe_unused]] double y_0,
-                                         size_t module_idx,
-                                         const LocalDerivatives& loc_derivs_inner,
-                                         MilleDataPoint& entrypoint,
+    void SimpleDetector::get_mille_point(const ModuleData& module_data,
+                                         centipede::EntryPoint<>& entrypoint,
                                          [[maybe_unused]] double sigma) const
     {
-        entrypoint.clear();
-        entrypoint.locals = loc_derivs_inner;
-        auto label_base = static_cast<int>(module_idx * get_num_params());
-        entrypoint.globals.emplace_back(label_base + 1, 1.0F);
-
-        entrypoint.measurement = static_cast<float>(y_meas - y_response(module_idx, y_0));
-        entrypoint.sigma = 0.1F;
+        entrypoint.reset();
+        entrypoint.add_local(module_data.x, module_data.x_err);
+        entrypoint.add_local(1.F, 0.F);
+        entrypoint.add_global(get_global_idx("b", module_data.module_id), -1.0F);
+        entrypoint.set_measurement(module_data.y, module_data.y_err);
     };
 
     auto SimpleDetector::get_local_fit_y(double y_meas, const ModuleValues& param_init_vals) const -> double
@@ -32,12 +29,12 @@ namespace mps
         return y_meas - param_init_vals.at(0);
     }
 
-    auto SimpleDetector::y_response_smeared(size_t module_idx, double y_real) const -> double
-    {
-        const auto b_val =
-            RandomGenerator::sample_normal(get_params_vec_ref(0)[module_idx], get_stddev_vec_ref(0)[module_idx]);
+    // auto SimpleDetector::y_response_smeared(size_t module_idx, double y_real) const -> double
+    // {
+    //     const auto error =
+    //         RandomGenerator::sample_normal(get_params_vec_ref(0)[module_idx], get_stddev_vec_ref(0)[module_idx]);
 
-        return y_real + b_val;
-    }
+    //     return y_real + error;
+    // }
 
 } // namespace mps

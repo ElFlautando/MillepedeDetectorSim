@@ -8,6 +8,13 @@
 
 namespace mps
 {
+    enum class FileType : std::uint8_t
+    {
+        none,
+        binary,
+        proto,
+    };
+
     namespace ConfigConstants
     {
         constexpr auto ARCHIVED_CONFIG_NAME = std::string_view{ "config.json" };
@@ -15,12 +22,12 @@ namespace mps
 
     struct DetectorSpec
     {
-        std::string type{ "generalized" };
+        std::string type{ "linear" };
         size_t num_modules = 21;
         double module_spacing = 0.05;
         double module_width = 0.0;
         double module_height = 2.5;
-        std::vector<std::string> parameter_names{ "a", "b" };
+        double module_meas_std = 0.;
         std::map<std::string, MinMaxPair> parameter_ranges{ { "a", { 0.95, 1.05 } }, { "b", { -0.02, 0.02 } } };
         std::map<std::string, double> stddevs{ { "a", 0.005 }, { "b", 0.005 } };
     };
@@ -48,7 +55,7 @@ namespace mps
 
     struct GenerationConfig
     {
-        int num_events{ 10000 };
+        std::size_t num_events{ 10000 };
         double distribution_mix = 0.8;
     };
 
@@ -56,6 +63,7 @@ namespace mps
     {
         GenerationConfig generation{};
         std::string data_root_dir{ "." };
+        FileType output_file_type = FileType::binary;
         bool use_date_naming{ true };
         std::vector<DetectorConfig> detectors{ DetectorConfig{} };
         bool debug_mode{ false };

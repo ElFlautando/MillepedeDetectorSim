@@ -5,9 +5,6 @@
 #include <concepts>
 #include <cstddef>
 #include <string_view>
-#ifdef HAS_CLI
-#include "MilleEntry.hpp"
-#endif
 
 namespace millepede
 {
@@ -32,29 +29,29 @@ namespace mps
             { const_detector.get_num_params() } -> std::convertible_to<size_t>;
         };
 
-    template <typename D>
-    concept LinearDetector = DetectorConcept<D> && requires(const D const_detector,
-                                                            double y_0,
-                                                            double y_meas,
-                                                            size_t module_idx,
-                                                            const LocalDerivatives& loc_derivs_inner,
-                                                            double sigma) {
-        {
-            const_detector.get_mille_point(y_meas, y_0, module_idx, loc_derivs_inner, sigma)
-        } -> std::convertible_to<typename millepede::MilleDataPoint>;
-    };
+    // template <typename D>
+    // concept LinearDetector = DetectorConcept<D> && requires(const D const_detector,
+    //                                                         double y_0,
+    //                                                         double y_meas,
+    //                                                         size_t module_idx,
+    //                                                         const LocalDerivatives& loc_derivs_inner,
+    //                                                         double sigma) {
+    //     {
+    //         const_detector.get_mille_point(y_meas, y_0, module_idx, loc_derivs_inner, sigma)
+    //     } -> std::convertible_to<typename millepede::MilleDataPoint>;
+    // };
 
-    template <typename D>
-    concept NonlinearDetector = DetectorConcept<D> && requires(const D const_detector,
-                                                               double y_meas,
-                                                               double y_0,
-                                                               size_t module_idx,
-                                                               const LocalDerivatives& loc_derivs_inner,
-                                                               double sigma) {
-        {
-            const_detector.get_mille_point(y_meas, y_0, module_idx, loc_derivs_inner, sigma)
-        } -> std::convertible_to<typename millepede::MilleDataPoint>;
-    };
+    // template <typename D>
+    // concept NonlinearDetector = DetectorConcept<D> && requires(const D const_detector,
+    //                                                            double y_meas,
+    //                                                            double y_0,
+    //                                                            size_t module_idx,
+    //                                                            const LocalDerivatives& loc_derivs_inner,
+    //                                                            double sigma) {
+    //     {
+    //         const_detector.get_mille_point(y_meas, y_0, module_idx, loc_derivs_inner, sigma)
+    //     } -> std::convertible_to<typename millepede::MilleDataPoint>;
+    // };
 
     template <typename D>
     concept needsParameterTransformation =

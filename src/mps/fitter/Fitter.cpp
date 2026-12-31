@@ -41,8 +41,7 @@ namespace mps
                                     120.,
                                     n_pars };
 
-        auto wrapped_func =
-            ROOT::Math::WrappedMultiTF1{ fitted_function, static_cast<unsigned int>(fitted_function.GetNpar()) };
+        auto wrapped_func = ROOT::Math::WrappedMultiTF1{ fitted_function };
 
         fitter.SetFunction(wrapped_func);
         fitter.Config().ParSettings(0).SetValue(1.);

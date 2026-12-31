@@ -104,7 +104,7 @@ int main(int argc, char** argv)
 
         mps::FileUtils::create_dir(config.data_root_dir);
 
-        auto working_dir = [&config]()
+        auto working_dir = [&config]() -> std::filesystem::path
         {
             if (config.use_date_naming)
             {
@@ -127,7 +127,7 @@ int main(int argc, char** argv)
             const auto spec = detector_config.spec;
             const auto type = mps::DetectorUtils::get_type(spec.type);
 
-            // check if detectortype can be determined
+            // check if detector type can be determined
             if (!type.has_value())
             {
                 std::println("Detector type unknown. Use -l to list available options");
@@ -136,15 +136,15 @@ int main(int argc, char** argv)
 
             const auto overwrite_detector_params = !detector_config.param_overwrite_path.empty();
             auto detector_variant = [overwrite_detector_params,
-                                     &true_val_subsitution_path = detector_config.param_overwrite_path,
+                                     &true_val_substitution_path = detector_config.param_overwrite_path,
                                      &type,
-                                     &spec]()
+                                     &spec]() -> auto
             {
                 if (overwrite_detector_params)
                 {
-                    std::println("Overriding true values with {}", true_val_subsitution_path);
+                    std::println("Overriding true values with {}", true_val_substitution_path);
                     const auto param_data = mps::JsonIO::get_data<mps::ParamDataCollection>(
-                        fs::absolute(true_val_subsitution_path).string());
+                        fs::absolute(true_val_substitution_path).string());
                     return mps::DetectorFactory::make_detector(
                         type.value(), spec, param_data.data.at(std::string{ mps::ParamConstants::TRUE_NAME }));
                 }
@@ -172,9 +172,7 @@ int main(int argc, char** argv)
                         detector.init(spec.parameter_ranges, spec.stddevs);
                     }
 
-                    auto det_metadata =
-                        mps::Detector::Metadata{ .name = detector_name,
-                                                 .param_names = mps::DetectorUtils::get_param_names(spec) };
+                    auto det_metadata = mps::Detector::Metadata{ .name = detector_name };
                     detector.set_metadata(std::move(det_metadata));
                     const auto det_name = detector.get_name();
 
@@ -186,7 +184,9 @@ int main(int argc, char** argv)
 
                     // Save initial parameters
                     auto init_param_pair = mps::InitParamGen::get_initial_parameters(
-                        detector, detector_config.mille_config.fixed_parameters, detector_config.init_sigma);
+                        std::pair{ detector.get_params_vec_ref(), detector.get_stddev_vec_ref() },
+                        detector_config.mille_config.fixed_parameters,
+                        detector_config.init_sigma);
 
                     const auto init_param_data =
                         mps::ParamDataIO::transform_to_param_data(init_param_pair, detector.get_param_names());
